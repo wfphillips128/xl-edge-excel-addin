@@ -98,7 +98,7 @@ Public Sub LaunchPanelChart()
 
     DetectPanelSource src
 
-    On Error GoTo failed
+    On Error GoTo Failed
     Set f = New frmPanelChart
     f.Preload src.note, src.hasBlock, src.periodsGuess, src.elemGuess, _
               src.nPanels, src.confident, _
@@ -137,7 +137,7 @@ done:
     Set f = Nothing
     Exit Sub
 
-failed:
+Failed:
     MsgBox "Could not open the panel chart dialog." & vbCrLf & vbCrLf & _
            Err.description, vbExclamation, TITLE_TXT
 End Sub

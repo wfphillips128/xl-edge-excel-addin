@@ -74,7 +74,7 @@ Public Const MC_ELL_POINTS As Long = 100         ' fx.RiskEllipse default Points
 ' block sizes, the catalog's argument lists and the function names all depend
 ' on it, so the bundle must match EXACTLY: McLoadBundleFromFile refuses any
 ' other MonteCarlo.txt, and the install layer refuses a stale bundle.
-Public Const MC_LIBRARY_VERSION As String = "0.9.0"
+Public Const MC_LIBRARY_VERSION As String = "0.9.1"
 
 ' Hidden name stamped into each workbook: the library version it holds.
 Public Const MC_VERSION_NAME As String = "MC_LibraryVersion"
@@ -362,7 +362,8 @@ Public Function McTSCatalog() As Collection
     Const V_LABELS As String = "?Labels for the future periods (select them; none = 1, 2, 3 ...)"
     Const V_ORDER As String = "?Cholesky order - the series names in order, as a range (none = the data's order)"
     Const SERIES As String = "Series (select the column, oldest first)"
-    Const MODEL_HINT As String = "Point Coefficient Summary, Stability, Impulse Responses, Variance Decomposition, " & _
+    Const MODEL_HINT As String = "Point Coefficient Summary, Stability, Impulse Responses (and their Bands), " & _
+                                 "Variance Decomposition, " & _
                                  "Granger Causality, the Portmanteau Test, VAR Forecast and Simulated Paths at this block."
     c.Add Array("Select VAR lags", "fx.RiskVARSelect", _
                 V_DATA & "|?Largest number of lags to try (none = 10)|" & V_TYPE & "|" & V_SEASON & "|" & V_EXOG, _
@@ -385,6 +386,14 @@ Public Function McTSCatalog() As Collection
                 "?Cumulative: TRUE to add the responses up (none = FALSE)|" & V_ORDER, _
                 "McV_IRF", "EVAL", "Each column is one shock -> response pair, one row per period. The Cholesky " & _
                 "order is an assumption: series earlier in it move the later ones within the period.")
+    c.Add Array("Impulse response bands", "fx.RiskVARIRFBands", _
+                V_DATA & "|" & V_MODEL & "|~Impulse - the shocked series, by name or position|" & _
+                "~Response - the responding series, by name or position|?Periods after the shock (none = 10)|" & _
+                "?Confidence level of the band, e.g. 0.9 (none = 0.95)|" & _
+                "?Orthogonal: TRUE for one-s.d. Cholesky shocks, FALSE for unit shocks (none = TRUE)|" & _
+                "?Cumulative: TRUE to add the responses up (none = FALSE)|" & V_ORDER & "|" & V_EXOG, _
+                "McV_IRFBands", "EVAL", "One shock -> response pair with its asymptotic standard error and band, one " & _
+                "row per period. Where the band contains 0, the data cannot tell the response from none.")
     c.Add Array("Variance decomposition", "fx.RiskVARFEVD", _
                 V_MODEL & "|?Periods ahead (none = 10)|?~Response - one series (none = all)|" & V_ORDER, _
                 "McV_FEVD", "EVAL", "The share of each series' forecast-error variance due to each shock; rows sum to 100%.")
@@ -408,8 +417,9 @@ Public Function McTSCatalog() As Collection
                 "series with the same VarID and Seed gives the same simulated futures, so sums and spreads are valid.")
     c.Add Array("VAR backtest", "fx.RiskVARBacktest", _
                 V_DATA & "|Periods to hold out, e.g. 8|?Lags (none = 1)|" & V_TYPE & "|?~Variable to score (none = the first)|" & _
-                V_LOW & "|" & V_HIGH & "|" & V_SEASON & "|" & V_NAMES, _
-                "McV_Backtest", "EVAL", "MAPE, RMSE, MAE, Bias and Coverage of the band on the held-out periods.")
+                V_LOW & "|" & V_HIGH & "|" & V_SEASON & "|" & V_NAMES & "|" & V_EXOG, _
+                "McV_Backtest", "EVAL", "MAPE (over the non-zero actuals), RMSE, MAE, Bias and Coverage of the band on " & _
+                "the held-out periods. Exogenous columns: their held-out rows are used as the future values.")
     c.Add Array("Johansen cointegration test", "fx.RiskJohansen", _
                 V_LEVELS & "|?Deterministic terms: -1 none, 0 constant, 1 linear trend (none = 0)|" & _
                 "?Lagged differences (none = 1)|?Level for the suggested rank: 0.1, 0.05 or 0.01 (none = 0.05)", _
@@ -982,7 +992,7 @@ End Function
 Public Function McEnsureFunctions(ByVal wb As Workbook, ByVal names As Variant, _
                                   ByRef added As Long, ByRef fromVersion As String, _
                                   Optional ByRef why As String) As Boolean
-    Dim installed As Collection, todo As New Collection, failed As New Collection
+    Dim installed As Collection, todo As New Collection, Failed As New Collection
     Dim both As New Collection, e As Variant, nm As Variant, cur As String
 
     added = 0
@@ -1009,12 +1019,12 @@ Public Function McEnsureFunctions(ByVal wb As Workbook, ByVal names As Variant, 
         Next e
     End If
 
-    If todo.count > 0 Then added = modLambdaLib.AddEntriesToWorkbook(todo, wb, failed)
+    If todo.count > 0 Then added = modLambdaLib.AddEntriesToWorkbook(todo, wb, Failed)
 
     For Each e In McDependencyClosure(names)
         If Not HasName(wb, CStr(e(0))) Then
             why = CStr(e(0)) & " could not be added to the workbook."
-            If failed.count > 0 Then why = why & vbCrLf & vbCrLf & "Excel said: " & CStr(failed(1))
+            If Failed.count > 0 Then why = why & vbCrLf & vbCrLf & "Excel said: " & CStr(Failed(1))
             Exit Function
         End If
     Next e
@@ -1029,7 +1039,7 @@ End Function
 
 ' Every library function, into wb. Returns how many were written.
 Public Function McInstallAll(ByVal wb As Workbook, _
-                             Optional ByRef failed As Collection, _
+                             Optional ByRef Failed As Collection, _
                              Optional ByRef wrapped As Collection) As Long
     Dim all As New Collection, nm As Variant, why As String
     If wb Is Nothing Then Exit Function
@@ -1038,10 +1048,10 @@ Public Function McInstallAll(ByVal wb As Workbook, _
     For Each nm In mBundleOrder
         all.Add mBundle(nm)
     Next nm
-    If failed Is Nothing Then Set failed = New Collection
+    If Failed Is Nothing Then Set Failed = New Collection
     If wrapped Is Nothing Then Set wrapped = New Collection
-    McInstallAll = modLambdaLib.AddEntriesToWorkbook(all, wb, failed, wrapped)
-    If failed.count = 0 Then StampVersion wb
+    McInstallAll = modLambdaLib.AddEntriesToWorkbook(all, wb, Failed, wrapped)
+    If Failed.count = 0 Then StampVersion wb
 End Function
 
 ' The library functions a workbook's formulas actually call - on any sheet, or
@@ -1132,7 +1142,7 @@ Public Function McLoadBundleFromFile(ByVal path As String, ByRef count As Long, 
 
     On Error Resume Next
     Set ws = ThisWorkbook.Worksheets(BUNDLE_SHEET)
-    On Error GoTo failed
+    On Error GoTo Failed
     If ws Is Nothing Then
         ' An .xlam will not take a new sheet while it is an add-in.
         wasAddin = ThisWorkbook.IsAddin
@@ -1167,7 +1177,7 @@ Public Function McLoadBundleFromFile(ByVal path As String, ByRef count As Long, 
     McLoadBundleFromFile = True
     Exit Function
 
-failed:
+Failed:
     If wasAddin Then ThisWorkbook.IsAddin = True
     why = "Error " & Err.Number & " writing the bundle: " & Err.description
 End Function

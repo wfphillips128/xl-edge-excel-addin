@@ -1311,7 +1311,7 @@ End Sub
 Public Sub McInstallLibrary(control As IRibbonControl)
     Dim wb As Workbook
     Dim used As Collection
-    Dim failed As New Collection, wrapped As New Collection
+    Dim Failed As New Collection, wrapped As New Collection
     Dim added As Long
     Dim msg As String, fromVer As String, why As String
     Dim answer As VbMsgBoxResult
@@ -1353,13 +1353,13 @@ Public Sub McInstallLibrary(control As IRibbonControl)
               IIf(added = 0 And Len(fromVer) = 0, "All of them, and everything they depend on, " & _
                   "were already installed.", InstallNote(added, fromVer))
     Else
-        added = modMonteCarlo.McInstallAll(wb, failed, wrapped)
+        added = modMonteCarlo.McInstallAll(wb, Failed, wrapped)
         AppStateManager.FastModeOff
         msg = added & " Monte Carlo functions are now in " & wb.name & "." & vbCrLf & vbCrLf & _
               "They are ordinary defined names, so this workbook will keep calculating " & _
               "on a machine with no add-ins at all."
-        If failed.count > 0 Then msg = msg & vbCrLf & vbCrLf & _
-              failed.count & " could not be added." & NameList(failed)
+        If Failed.count > 0 Then msg = msg & vbCrLf & vbCrLf & _
+              Failed.count & " could not be added." & NameList(Failed)
         If wrapped.count > 0 Then msg = msg & vbCrLf & vbCrLf & _
               "Stored as zero-argument functions, so call them with brackets:" & NameList(wrapped)
     End If

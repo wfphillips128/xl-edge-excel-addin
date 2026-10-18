@@ -21,7 +21,7 @@ Option Explicit
 '  EDIT THIS when you ship a new build.
 ' ----------------------------------------------------------------------------
 Public Const XLEDGE_NAME    As String = "XL Edge"
-Public Const XLEDGE_VERSION As String = "2.4"
+Public Const XLEDGE_VERSION As String = "2.41"
 Public Const XLEDGE_COPYRIGHT As String = "Copyright (c) 2026 W Phillips, edgewisedata.com"
 
 ' ============================================================================
@@ -36,7 +36,7 @@ End Sub
 
 ' Callable from the Immediate window or another macro:  modAbout.LaunchAbout
 Public Sub LaunchAbout()
-    On Error GoTo failed
+    On Error GoTo Failed
 
     ' No FastModeOn here. The dialog is pure UI -- it reads nothing from any
     ' worksheet, so there is nothing to speed up and nothing to protect.
@@ -47,7 +47,7 @@ Public Sub LaunchAbout()
     Set f = Nothing
     Exit Sub
 
-failed:
+Failed:
     ' The form is the nice presentation, not the only one. If it fails to build
     ' for any reason, the name and version still reach the user.
     MsgBox VersionLine() & vbCrLf & vbCrLf & _

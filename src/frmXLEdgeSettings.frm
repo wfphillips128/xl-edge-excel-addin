@@ -619,7 +619,7 @@ End Function
 ' ============================================================================
 
 Private Sub cmdSave_Click()
-    On Error GoTo failed
+    On Error GoTo Failed
 
     If Not AddInStorage.StorageReady() Then
         MsgBox "The add-in's reference sheet could not be found, so settings " & _
@@ -669,7 +669,7 @@ Private Sub cmdSave_Click()
     Me.Hide                     ' Hide, not Unload -- see the Saved property below
     Exit Sub
 
-failed:
+Failed:
     MsgBox "Could not save settings." & vbCrLf & vbCrLf & _
            "Error " & Err.Number & ": " & Err.description, vbExclamation, "XL Edge Settings"
 End Sub

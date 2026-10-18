@@ -19,9 +19,11 @@ Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing
 for printing or email) and a 13-page [carousel](docs/XL-Edge-carousel.pdf)
 (the LinkedIn version).
 
-**Guides:** nine step-by-step [XL Edge Guides](#guides), each a PDF with an
+**Guides:** eleven step-by-step [XL Edge Guides](#guides), each a PDF with an
 example workbook: Bootstrap, Confidence Ellipse, Copula, Correlogram, Monte
-Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio and SARIMA.
+Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio, SARIMA, and
+a two-part vector autoregression series (VAR 1 Business Forecasting, VAR 2 Real
+Macro Data).
 
 ---
 
@@ -105,6 +107,14 @@ and [Portfolio](#portfolio), follow below.
 
 ![The Stat Tools menu: Create Panel Chart; Insert Monte Carlo Distribution, Copula, Statistics and Chart, and Insert Bootstrap; then under "Statistics, time series and portfolios", Insert Statistical Diagnostics, Insert Time Series and Insert Portfolio; Install or Update Monte Carlo and Statistical Tools Library; and the macro dialog, VBA editor, startup path and add-in location](xl-edge-tools.png)
 
+> **New in 2.41:** **Impulse Response Bands** (Insert Time Series →
+> Multivariate - VAR and cointegration): one shock → response pair with its
+> standard error and a confidence band, period by period. VAR Backtest takes
+> optional exogenous columns. A library correction: a held-out actual of exactly
+> 0 no longer turns the VAR, SARIMA and Holt-Winters backtests into `#DIV/0!`.
+> Library **v0.9.1 (218 functions)**. Two new [guides](#guides) take a VAR from
+> first look to forecast, on a business pipeline and on real US macro data.
+>
 > **New in 2.4:** **bootstrap** and **portfolio** fly-outs; **regression
 > diagnostics**, Box-Cox, Benford and the **confidence ellipse**; and a much
 > larger **time series** menu: Holt-Winters, unit-root and trend tests, and
@@ -210,7 +220,7 @@ add-in: the
 [Monte Carlo gist](https://gist.github.com/wfphillips128/f91bff77212ab2c3d8f55a4f0a51b8b6)
 (90 functions) and the
 [Time Series & Statistics gist](https://gist.github.com/wfphillips128/96171c91caba82aa708b12b9f8f575ce)
-(136). Each is self-contained, and both can go into one workbook. The full
+(137). Each is self-contained, and both can go into one workbook. The full
 function reference, conventions and attribution are on the
 [Monte Carlo](https://edgewisedata.com/projects/monte-carlo-lambdas) and
 [Time Series and Statistical LAMBDAs](https://edgewisedata.com/projects/time-series-lambdas)
@@ -221,7 +231,7 @@ and [Copula](docs/guides/XL-Edge-Guide-Copula.pdf).
 
 **Stat Tools → Insert Time Series ▸** simulates values over time — prices,
 rates, volumes, returns — as **paths: one row per trial, one column per
-period**, from a single cell. It also fits, tests and forecasts a history: 56
+period**, from a single cell. It also fits, tests and forecasts a history: 57
 commands in all.
 
 ![The Insert Time Series fly-out in six groups: Simulate paths (GBM, jump-diffusion, OU, CIR, ARMA, ARIMA, GARCH / GJR); Fit to a history (a fit for each); Seasonal ARIMA (fit, forecast table, simulated paths, backtest, rank orders); Holt-Winters (fit, forecast table, simulated paths, backtest); Test a series (correlogram, ARCH-LM, unit-root tests, autocovariance matrix, two trend tests); and four sub-menus: Multivariate - VAR and cointegration, Decomposition smoothing and gaps, AR structure and spectrum, and Forecast accuracy](xl-edge-time-series.png)
@@ -243,7 +253,7 @@ commands in all.
   Matrix**, and **trend tests** (Cochrane-Orcutt, and a bootstrap version).
 - **Multivariate - VAR and cointegration ▸** — for several series that move
   together: select the lag order, fit a VAR, then its stability, **impulse
-  responses**, variance decomposition, **Granger causality** and a residual
+  responses** and their **confidence bands**, variance decomposition, **Granger causality** and a residual
   portmanteau test; forecast, simulate and backtest it. For levels that move
   together, the **Johansen** test and a **VECM** fit and forecast. Plus
   cross-correlation for leads and lags.
@@ -252,8 +262,10 @@ commands in all.
   and **Forecast accuracy ▸** (accuracy measures and rolling-window RMSE).
 
 Guides: [SARIMA](docs/guides/XL-Edge-Guide-SARIMA.pdf),
-[Correlogram](docs/guides/XL-Edge-Guide-Correlogram.pdf) and
-[Multivariate Time Series](docs/guides/XL-Edge-Guide-Multivariate-Time-Series.pdf).
+[Correlogram](docs/guides/XL-Edge-Guide-Correlogram.pdf),
+[Multivariate Time Series](docs/guides/XL-Edge-Guide-Multivariate-Time-Series.pdf),
+[VAR 1 Business Forecasting](docs/guides/XL-Edge-Guide-VAR-1-Business-Forecasting.pdf)
+and [VAR 2 Real Macro Data](docs/guides/XL-Edge-Guide-VAR-2-Real-Macro-Data.pdf).
 
 Any block of paths feeds **Insert Monte Carlo Chart → Fan Chart**: the P10–P90
 band over time, the median, and an optional plan line. Below, the fan chart is
@@ -371,7 +383,7 @@ on Save, with no restart.
 
 ## Guides
 
-Nine guides walk through the more involved tools on a worked example. Each one
+Eleven guides walk through the more involved tools on a worked example. Each one
 is a US Letter PDF with an **example workbook** whose numbers the guide quotes.
 The workbooks carry their own `fx.Risk…λ` functions in Name Manager, so they
 open and calculate **without XL Edge** (Microsoft 365 needed).
@@ -387,6 +399,8 @@ open and calculate **without XL Edge** (Microsoft 365 needed).
 | [Outliers and Leverage](docs/guides/XL-Edge-Guide-Outliers-and-Leverage.pdf) | [xlsx](docs/guides/XL-Edge-Example-Outliers-and-Leverage.xlsx) | Finding the observations that don't fit |
 | [Portfolio](docs/guides/XL-Edge-Guide-Portfolio.pdf) | [xlsx](docs/guides/XL-Edge-Example-Portfolio.xlsx) | The efficient frontier in four formulas |
 | [SARIMA](docs/guides/XL-Edge-Guide-SARIMA.pdf) | [xlsx](docs/guides/XL-Edge-Example-SARIMA.xlsx) | Forecasting a series with a yearly rhythm |
+| [VAR 1 Business Forecasting](docs/guides/XL-Edge-Guide-VAR-1-Business-Forecasting.pdf) | [xlsx](docs/guides/XL-Edge-Example-VAR-1-Business-Forecasting.xlsx) | Forecasting revenue from the orders pipeline (simulated, so every estimate can be graded against the truth) |
+| [VAR 2 Real Macro Data](docs/guides/XL-Edge-Guide-VAR-2-Real-Macro-Data.pdf) | [xlsx](docs/guides/XL-Edge-Example-VAR-2-Real-Macro-Data.xlsx) | Inflation, unemployment and the Fed's rate, on FRED data |
 
 The guides are also at [edgewisedata.com/xl-edge](https://edgewisedata.com/xl-edge).
 Every example uses simulated, illustrative or public-domain data; each

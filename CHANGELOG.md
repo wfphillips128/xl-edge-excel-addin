@@ -3,6 +3,30 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.41 — 2026-10-18 · Impulse response bands, a backtest fix, and two VAR guides
+
+**New: Insert Time Series → Multivariate - VAR and cointegration → Impulse
+Response Bands.** One shock → response pair, period by period, with its
+asymptotic standard error and a confidence band. It is the 17th item on that
+sub-menu, so Insert Time Series now has 57 commands.
+
+**VAR Backtest** takes optional exogenous columns. Their held-out rows serve as
+the future values.
+
+**Library v0.9.1, 218 functions (1 new: `fx.RiskVARIRFBandsλ`).**
+
+- **Fixed:** a held-out actual of exactly 0 made the VAR, SARIMA and Holt-Winters
+  backtests return `#DIV/0!` for the whole block. MAPE is now taken over the
+  non-zero actuals ("n/a" if there are none).
+- **Fixed:** `fx.RiskVARSummaryλ` labels exogenous terms with the names given to
+  `fx.RiskVARFitλ`, not exo1, exo2 ….
+- The Time Series & Statistics gist grows to 137; the Monte Carlo gist is
+  unchanged at 90.
+
+**Guides:** two new, **VAR 1 Business Forecasting** (20 pages, simulated from a
+known model) and **VAR 2 Real Macro Data** (14 pages, FRED data 1959 – Sep 2026).
+The other nine were rebuilt on the new library. See [Guides](README.md#guides).
+
 ## 2.4 — 2026-10-17 · Bootstrap, portfolios, multivariate time series, and guides
 
 **Tools is renamed Stat Tools** and now holds only the statistical tools.
