@@ -6,6 +6,11 @@ Option Explicit
 ' global Property Get procedures in AddInStorage, so every reference below is
 ' unchanged. Edit them from the XL Edge settings form, not in code.
 
+' v2.4: True while XL Edge's own keys are registered. CreateShortcuts and
+' DeleteShortcuts keep it current; XLEdgeShortcutsActive reads it (the checks use it,
+' because Application.OnKey has no way to ask what a key is currently set to).
+Private mShortcutsOn As Boolean
+
 
 
 Public Sub CreateShortcuts()
@@ -29,6 +34,20 @@ Public Sub CreateShortcuts()
 'for the whole session, never restoring it, and doing so on behalf of a user
 'who only ticked a formatting add-in. That has been dropped.
 
+' v2.4: the user can turn the shortcuts off in XL Edge Settings ("Use the XL Edge
+' Shortcuts?"). Then Excel's own Ctrl-Shift keys are handed back instead. Because
+' Workbook_Open, Workbook_AddinInstall, Auto_Open and the settings form all come
+' through here, this one check covers every way the shortcuts can be switched on.
+'
+' Ctrl-Shift-R and Ctrl-Shift-D used to point at FillRight / FillDown, the ribbon
+' callbacks, which need an IRibbonControl argument that OnKey cannot pass - so the
+' keys did nothing. They now call FillRight2 / FillDown2, which take no argument.
+
+    If Not ShortcutsWanted() Then
+        DeleteShortcuts
+        Exit Sub
+    End If
+
     On Error Resume Next
     Application.OnKey "+^1", QualifiedMacro("ToggleNumberFormats2")   'Ctrl-Shift-1
     Application.OnKey "+^2", QualifiedMacro("ToggleNumberScale2")     'Ctrl-Shift-2
@@ -36,10 +55,29 @@ Public Sub CreateShortcuts()
     Application.OnKey "+^4", QualifiedMacro("ToggleFonts2")           'Ctrl-Shift-4
     Application.OnKey "+^6", QualifiedMacro("ToggleFontColors2")      'Ctrl-Shift-6
     Application.OnKey "+^7", QualifiedMacro("ToggleFillColors2")      'Ctrl-Shift-7
-    Application.OnKey "+^R", QualifiedMacro("FillRight")              'Ctrl-Shift-R
-    Application.OnKey "+^D", QualifiedMacro("FillDown")               'Ctrl-Shift-D
+    Application.OnKey "+^R", QualifiedMacro("FillRight2")             'Ctrl-Shift-R
+    Application.OnKey "+^D", QualifiedMacro("FillDown2")              'Ctrl-Shift-D
     Application.OnKey "+^U", QualifiedMacro("ToggleFormulaBar2")      'Ctrl-Shift-U
+    mShortcutsOn = True
 End Sub
+
+
+' The "Use the XL Edge Shortcuts?" setting. Yes when it cannot be read (no
+' reference sheet, a damaged cell), so a storage problem never silently takes the
+' keys away from someone who expects them.
+Private Function ShortcutsWanted() As Boolean
+    On Error GoTo useDefault
+    ShortcutsWanted = AddInStorage.USE_XLEDGE_SHORTCUTS
+    Exit Function
+useDefault:
+    ShortcutsWanted = True
+End Function
+
+
+' True while XL Edge's keyboard shortcuts are registered in this Excel session.
+Public Function XLEdgeShortcutsActive() As Boolean
+    XLEdgeShortcutsActive = mShortcutsOn
+End Function
 
 
 Public Sub DeleteShortcuts()
@@ -57,6 +95,7 @@ Public Sub DeleteShortcuts()
     Application.OnKey "+^D"
     Application.OnKey "+^U"
     Application.OnKey "{F1}"      'restores Help if an older build disabled it
+    mShortcutsOn = False
 End Sub
 
 

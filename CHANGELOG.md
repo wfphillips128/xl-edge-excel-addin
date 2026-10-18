@@ -3,6 +3,66 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.4 — 2026-10-17 · Bootstrap, portfolios, multivariate time series, and guides
+
+**Tools is renamed Stat Tools** and now holds only the statistical tools.
+Nothing was removed; everyday commands moved:
+
+- To **Format Tools** (now 29 commands): Expand/Collapse Formula Bar, Toggle
+  Grid, Speak Cell Contents, and the three Unmerge commands.
+- To **Formula Tools** (now 37): Copy Sheets without Formulas, the three Remove
+  Formulas commands, and Shrink Excel File. Multiply/Divide and Change Case are
+  grouped into two sub-menus.
+
+**New fly-outs on Stat Tools**
+
+- **Insert Bootstrap ▸**: Bootstrap Distribution, Bootstrap Confidence
+  Interval (BCa, percentile or basic), Bootstrap Regression.
+- **Insert Portfolio ▸**: Covariance Estimate (sample, single-index, constant
+  correlation or shrinkage), Efficient Portfolios (GMVP, tangency), Efficient
+  Frontier (+ chart), Portfolio Mean and SD.
+
+**Insert Statistical Diagnostics ▸, 6 → 15 commands**, now in three groups. New:
+Linear Regression, Regression Residuals, Heteroskedasticity (Breusch-Pagan,
+White), Serial Correlation (Breusch-Godfrey), Functional Form (Ramsey RESET),
+Regression with AR Errors (Cochrane-Orcutt), Box-Cox Transform Fit, Benford
+Test, Confidence Ellipse (+ chart).
+
+**Insert Time Series ▸, 18 → 56 commands.** New:
+
+- *Holt-Winters*: fit, forecast table, simulated paths, backtest.
+- *Test a series*: Correlogram (ACF, PACF, Ljung-Box), ARCH-LM, Unit Root Tests
+  (ADF, PP, KPSS), Autocovariance Matrix, Trend Test (Cochrane-Orcutt), Trend
+  Test, Bootstrap (WBG).
+- *Multivariate - VAR and cointegration ▸* (16): Select VAR Lags, Fit VAR,
+  Coefficient Summary, Residuals, Stability, Impulse Responses, Variance
+  Decomposition, Granger Causality, Residual Portmanteau Test, Forecast,
+  Simulated Paths, Backtest, Johansen Cointegration Test, Fit VECM, VECM
+  Forecast, Cross-Correlation (CCF).
+- *Decomposition, smoothing and gaps ▸*, *AR structure and spectrum ▸*,
+  *Forecast accuracy ▸*.
+
+**Settings**
+
+- New **Use the XL Edge Shortcuts?** setting. Off hands Excel its own
+  Ctrl-Shift keys back. It applies on Save, with no restart.
+- **Fixed:** Ctrl-Shift-R / Ctrl-Shift-D (fill right / down) did nothing. They
+  called the ribbon callbacks, which need an argument `OnKey` cannot pass.
+
+**Library v0.9.0, 217 functions (81 new)**, bundled in the add-in and installed
+on demand, offline. The
+[Monte Carlo gist](https://gist.github.com/wfphillips128/f91bff77212ab2c3d8f55a4f0a51b8b6)
+is unchanged at 90 functions; the
+[Time Series & Statistics gist](https://gist.github.com/wfphillips128/96171c91caba82aa708b12b9f8f575ce)
+grows from 54 to 136. Validation: 938 library checks pass, and the build checks
+(review, bundle, chart, storage) all pass on this build.
+
+**New: [XL Edge Guides](README.md#guides)**: nine PDFs with example workbooks
+in [`docs/guides`](docs/guides).
+
+Ribbon: 199 buttons (was 145), 113 icons (was 77), 19 menus (was 11). VBA
+components: 23, unchanged.
+
 ## 2.31 — 2026-10-04 · Time series, seasonal forecasting and diagnostics
 
 **Two new fly-outs on the Tools menu**, after Insert Monte Carlo Chart:

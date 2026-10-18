@@ -57,7 +57,7 @@ Public Function PanelDrawChart(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
     Dim obj As ChartObject, ch As Chart, sc As SeriesCollection
     Dim anchor As Range, catRng As Range
     Dim band As Long, e As Long, tone As Long, g As Long
-    Dim ser As Series
+    Dim ser As SERIES
 
     If chartW <= 0 Then chartW = DEF_CHART_W
     If chartH <= 0 Then chartH = DEF_CHART_H
@@ -188,7 +188,7 @@ Private Sub AddPlainSeries(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
                            ByVal sc As SeriesCollection, ByVal catRng As Range, _
                            ByVal band As Long, ByVal element As Long)
 
-    Dim ser As Series, colour As Long
+    Dim ser As SERIES, colour As Long
     Set ser = sc.NewSeries
     ser.name = sp.elementNames(LBound(sp.elementNames) + element)
     ser.ChartType = BaseChartType(sp)
@@ -242,7 +242,7 @@ Private Sub AddPinSeries(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
                          ByVal element As Long, ByVal tone As Long, _
                          ByRef vals As Variant)
 
-    Dim ser As Series, base As Long, stemColour As Long
+    Dim ser As SERIES, base As Long, stemColour As Long
     Dim ecol As Long, addr As String, include As Long
 
     Set ser = sc.NewSeries
@@ -317,7 +317,7 @@ Private Sub AddDotSeries(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
                          ByVal catRng As Range, ByVal band As Long, _
                          ByVal element As Long, ByRef vals As Variant)
 
-    Dim ser As Series, base As Long
+    Dim ser As SERIES, base As Long
     Set ser = sc.NewSeries
     ser.name = sp.elementNames(LBound(sp.elementNames) + element)
     ser.ChartType = BaseChartType(sp)
@@ -359,7 +359,7 @@ End Function
 ' wasted and, for the label, an error.
 Private Sub LabelPoints(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
                         ByRef st As TPanelStyle, ByRef ly As TPanelLayout, _
-                        ByVal ser As Series, ByVal band As Long, _
+                        ByVal ser As SERIES, ByVal band As Long, _
                         ByVal element As Long, ByVal tone As Long, _
                         ByRef vals As Variant)
 
@@ -385,7 +385,7 @@ Private Sub LabelPoints(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
 
                         Set pt = Nothing
                         On Error Resume Next
-                        Set pt = ser.Points(idx)
+                        Set pt = ser.points(idx)
                         Err.Clear
                         On Error GoTo 0
 
@@ -491,7 +491,7 @@ Private Sub EmitAnnotation(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
                            ByVal labelSize As Long, ByVal bold As Boolean)
 
     Dim cap As Long, per As Long, taken As Long, take As Long
-    Dim r0 As Long, part As Long, ser As Series
+    Dim r0 As Long, part As Long, ser As SERIES
     Dim i As Long, offset As Long, pt As Point, dl As DataLabel
 
     cap = PS_NSlots(sp)
@@ -529,7 +529,7 @@ Private Sub EmitAnnotation(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
             For i = 0 To take - 1
                 Set pt = Nothing
                 On Error Resume Next
-                Set pt = ser.Points(i + 1)
+                Set pt = ser.points(i + 1)
                 Err.Clear
                 On Error GoTo 0
                 If Not pt Is Nothing Then
@@ -732,7 +732,7 @@ Public Function PanelVerify(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
 
     Dim problems As String
     Dim want As Long, got As Long, i As Long, n As Long
-    Dim ser As Series
+    Dim ser As SERIES
     Dim secCat As Axis, secVal As Axis, va As Axis
     Dim floorVal As Double
 
@@ -749,7 +749,7 @@ Public Function PanelVerify(ByVal ws As Worksheet, ByRef sp As TPanelSpec, _
         Set ser = ch.SeriesCollection(i)
         n = -1
         On Error Resume Next
-        n = ser.Points.count
+        n = ser.points.count
         Err.Clear
         On Error GoTo 0
         If n > PS_NSlots(sp) Then

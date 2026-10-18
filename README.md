@@ -6,7 +6,7 @@ productivity macros built up over years of finance and reporting work.
 
 Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing emails.
 
-![The XL Edge tab in the Excel ribbon: a Productivity Tools group, Format/Formula/Tools menus, a LAMBDA Studio group with a filter box and two dropdowns, and a Settings group](xl-edge-tab.png)
+![The XL Edge tab in the Excel ribbon: a Productivity Tools group, the Format Tools, Formula Tools and Stat Tools menus, a LAMBDA Studio group with a filter box and two dropdowns, and a Settings group](xl-edge-tab.png)
 
 > ### Requirements, up front
 >
@@ -18,6 +18,10 @@ Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing
 **Overview in PDF:** an 11-page [brochure](docs/XL-Edge-brochure.pdf) (US Letter,
 for printing or email) and a 13-page [carousel](docs/XL-Edge-carousel.pdf)
 (the LinkedIn version).
+
+**Guides:** nine step-by-step [XL Edge Guides](#guides), each a PDF with an
+example workbook: Bootstrap, Confidence Ellipse, Copula, Correlogram, Monte
+Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio and SARIMA.
 
 ---
 
@@ -72,7 +76,7 @@ function, not a new menu.
 
 ### Panel Charts
 
-**Tools → Create Panel Chart** builds a grid of small charts — one chart per
+**Stat Tools → Create Panel Chart** builds a grid of small charts — one chart per
 region, product or partner, all sharing a single scale — as **one native chart
 object**, not R × C copies whose axes drift apart the moment the data changes.
 
@@ -91,22 +95,26 @@ the geometry with every workbook closed.
 
 ### Monte Carlo
 
-Four items on the **Tools** menu, directly under Create Panel Chart, put Monte
+The **Stat Tools** menu (called Tools before 2.4) holds the statistical side of
+XL Edge. Its first five fly-outs, directly under Create Panel Chart, put Monte
 Carlo simulation into a workbook as **native LAMBDA formulas**, from the inputs
 through to a finished chart. The functions are modern versions of the
-distribution functions in tools such as XLRisk and @RISK. Two more,
-[Time Series](#time-series) and [Statistical Diagnostics](#statistical-diagnostics),
-follow below.
+distribution functions in tools such as XLRisk and @RISK. Three more,
+[Statistical Diagnostics](#statistical-diagnostics), [Time Series](#time-series)
+and [Portfolio](#portfolio), follow below.
 
-> **New in 2.31:** **time series** — seven path simulators, a fit for each, and
-> **seasonal ARIMA** forecasting with a band — **statistical diagnostics**, a
-> **fan chart**, the **metalog** distributions (41 in all), and **utility /
-> certainty equivalent**. The library is now **v0.7.0 (136 functions)**,
-> bundled in the add-in and installed on demand, offline. Models now
-> **recalculate only when their inputs change**. See the
-> [changelog](CHANGELOG.md) for the breaking changes.
+![The Stat Tools menu: Create Panel Chart; Insert Monte Carlo Distribution, Copula, Statistics and Chart, and Insert Bootstrap; then under "Statistics, time series and portfolios", Insert Statistical Diagnostics, Insert Time Series and Insert Portfolio; Install or Update Monte Carlo and Statistical Tools Library; and the macro dialog, VBA editor, startup path and add-in location](xl-edge-tools.png)
 
-![The Tools menu open on Insert Monte Carlo Distribution, with the Continuous fly-out showing a grid of thirty-two distributions from beta and Cauchy to metalog, truncated normal, uniform and Weibull](xl-edge-monte-carlo.png)
+> **New in 2.4:** **bootstrap** and **portfolio** fly-outs; **regression
+> diagnostics**, Box-Cox, Benford and the **confidence ellipse**; and a much
+> larger **time series** menu: Holt-Winters, unit-root and trend tests, and
+> **multivariate VAR / VECM**. Everyday commands moved off this menu to Format
+> Tools and Formula Tools. The library is now **v0.9.0 (217 functions, 81
+> new)**, bundled in the add-in and installed on demand, offline. Nine
+> [guides](#guides) walk through the tools on worked examples. See the
+> [changelog](CHANGELOG.md).
+
+![The Stat Tools menu open on Insert Monte Carlo Distribution, with the Continuous fly-out showing a grid of thirty-two distributions from beta and Cauchy to metalog, truncated normal, uniform and Weibull](xl-edge-monte-carlo.png)
 
 - **Insert Monte Carlo Distribution ▸** — pick from 41 distributions, each with
   a small picture of its shape:
@@ -175,6 +183,14 @@ follow below.
   and orange its highest; cost runs the other way because higher cost lowers
   profit.*
 
+- **Insert Bootstrap ▸** — how sure are your numbers? Resample your own data,
+  with no distribution assumed: a **Bootstrap Distribution** of any statistic,
+  a **Bootstrap Confidence Interval** (BCa, percentile or basic), and **Bootstrap
+  Regression** standard errors. Block resampling keeps time-series order
+  intact. See the [Bootstrap guide](docs/guides/XL-Edge-Guide-Bootstrap.pdf).
+
+  ![The Insert Bootstrap fly-out: Bootstrap Distribution, Bootstrap Confidence Interval and Bootstrap Regression](xl-edge-bootstrap.png)
+
 - **Install or Update Monte Carlo and Statistical Tools Library** — installs
   from the copy **bundled in the add-in** (no internet needed): **Yes** installs what the workbook's
   formulas use, **No** installs the full library. You rarely need it, because
@@ -194,19 +210,21 @@ add-in: the
 [Monte Carlo gist](https://gist.github.com/wfphillips128/f91bff77212ab2c3d8f55a4f0a51b8b6)
 (90 functions) and the
 [Time Series & Statistics gist](https://gist.github.com/wfphillips128/96171c91caba82aa708b12b9f8f575ce)
-(54). Each is self-contained, and both can go into one workbook. The full
+(136). Each is self-contained, and both can go into one workbook. The full
 function reference, conventions and attribution are on the
 [Monte Carlo](https://edgewisedata.com/projects/monte-carlo-lambdas) and
 [Time Series and Statistical LAMBDAs](https://edgewisedata.com/projects/time-series-lambdas)
-project pages.
+project pages. Guides: [Monte Carlo](docs/guides/XL-Edge-Guide-Monte-Carlo.pdf)
+and [Copula](docs/guides/XL-Edge-Guide-Copula.pdf).
 
 ### Time Series
 
-**Tools → Insert Time Series ▸** simulates values over time — prices, rates,
-volumes, returns — as **paths: one row per trial, one column per period**, from
-a single cell.
+**Stat Tools → Insert Time Series ▸** simulates values over time — prices,
+rates, volumes, returns — as **paths: one row per trial, one column per
+period**, from a single cell. It also fits, tests and forecasts a history: 56
+commands in all.
 
-![The Insert Time Series fly-out in three groups: Simulate paths (GBM, jump-diffusion, OU, CIR, ARMA, ARIMA, GARCH / GJR); Fit to a history (a fit for each); and Seasonal ARIMA (fit, forecast table, simulated paths, backtest, rank orders)](xl-edge-time-series.png)
+![The Insert Time Series fly-out in six groups: Simulate paths (GBM, jump-diffusion, OU, CIR, ARMA, ARIMA, GARCH / GJR); Fit to a history (a fit for each); Seasonal ARIMA (fit, forecast table, simulated paths, backtest, rank orders); Holt-Winters (fit, forecast table, simulated paths, backtest); Test a series (correlogram, ARCH-LM, unit-root tests, autocovariance matrix, two trend tests); and four sub-menus: Multivariate - VAR and cointegration, Decomposition smoothing and gaps, AR structure and spectrum, and Forecast accuracy](xl-edge-time-series.png)
 
 - **Simulate paths** — geometric Brownian motion, jump-diffusion (Merton), mean
   reversion (Ornstein-Uhlenbeck), square-root mean reversion (CIR), ARMA,
@@ -218,6 +236,24 @@ a single cell.
   model (the airline model by default), write a **forecast table with a P10–P90
   band**, simulate continuations, **backtest** against held-out periods, and
   **rank** twelve candidate orders by AIC.
+- **Holt-Winters** exponential smoothing — level, trend and season: fit,
+  forecast table, simulated paths and backtest.
+- **Test a series** — **Correlogram** (ACF, PACF, Ljung-Box), **ARCH-LM**,
+  **Unit Root Tests** (ADF, Phillips-Perron, KPSS), an **Autocovariance
+  Matrix**, and **trend tests** (Cochrane-Orcutt, and a bootstrap version).
+- **Multivariate - VAR and cointegration ▸** — for several series that move
+  together: select the lag order, fit a VAR, then its stability, **impulse
+  responses**, variance decomposition, **Granger causality** and a residual
+  portmanteau test; forecast, simulate and backtest it. For levels that move
+  together, the **Johansen** test and a **VECM** fit and forecast. Plus
+  cross-correlation for leads and lags.
+- **Decomposition, smoothing and gaps ▸**, **AR structure and spectrum ▸**
+  (Yule-Walker and Burg fits, factor table, periodogram, smoothed spectrum)
+  and **Forecast accuracy ▸** (accuracy measures and rolling-window RMSE).
+
+Guides: [SARIMA](docs/guides/XL-Edge-Guide-SARIMA.pdf),
+[Correlogram](docs/guides/XL-Edge-Guide-Correlogram.pdf) and
+[Multivariate Time Series](docs/guides/XL-Edge-Guide-Multivariate-Time-Series.pdf).
 
 Any block of paths feeds **Insert Monte Carlo Chart → Fan Chart**: the P10–P90
 band over time, the median, and an optional plan line. Below, the fan chart is
@@ -238,12 +274,12 @@ drawn from the SARIMA forecast's own simulated paths, with a stretch plan.
 
 ### Statistical Diagnostics
 
-**Tools → Insert Statistical Diagnostics ▸** checks a table of history (one
-variable per column), or several simulated results side by side, before you
-trust them as model inputs. Each writes one labelled block, and XL Edge checks
-there is room for it first.
+**Stat Tools → Insert Statistical Diagnostics ▸** checks a table of history
+(one variable per column), or several simulated results side by side, before
+you trust them as model inputs. Each writes one labelled block, and XL Edge
+checks there is room for it first.
 
-![The Insert Statistical Diagnostics fly-out: Correlation Matrix, Covariance Matrix, Normality Tests, Multicollinearity (VIF), Eigenvalues and Condition Number, and Outliers and Leverage](xl-edge-diagnostics.png)
+![The Insert Statistical Diagnostics fly-out in three groups: Correlation and normality (Correlation Matrix, Covariance Matrix, Normality Tests, Multicollinearity (VIF), Eigenvalues and Condition Number, Outliers and Leverage); Regression (Linear Regression, Regression Residuals, Heteroskedasticity, Serial Correlation, Functional Form, Regression with AR Errors); and Distribution checks (Box-Cox Transform Fit, Benford Test, Confidence Ellipse)](xl-edge-diagnostics.png)
 
 - **Correlation Matrix** (Pearson or Spearman, with R², p-values or significance
   below the diagonal) and **Covariance Matrix**. The bare correlation matrix
@@ -252,8 +288,37 @@ there is room for it first.
   with a p-value and a verdict.
 - **Multicollinearity (VIF)**, **Eigenvalues and Condition Number**, and
   **Outliers and Leverage** (Mahalanobis distance and hat-matrix leverage).
+- **Regression** — Y in one column, X in one or more: **Linear Regression**,
+  **Regression Residuals**, and the standard checks on them:
+  heteroskedasticity (**Breusch-Pagan**, **White**), serial correlation
+  (**Breusch-Godfrey**), functional form (**Ramsey RESET**), and **regression
+  with AR errors** (Cochrane-Orcutt).
+- **Distribution checks** — **Box-Cox** transform fit, a **Benford** test, and
+  a **Confidence Ellipse** for two variables, drawn over the data as a chart.
+
+Guides: [Outliers and Leverage](docs/guides/XL-Edge-Guide-Outliers-and-Leverage.pdf)
+and [Confidence Ellipse](docs/guides/XL-Edge-Guide-Confidence-Ellipse.pdf).
 
 ![A correlation matrix with p-values below the diagonal, and a multicollinearity block of VIF, tolerance and R squared, for five synthetic variables](ts-diagnostics.png)
+
+### Portfolio
+
+**Stat Tools → Insert Portfolio ▸** builds a mean-variance portfolio model in
+four live formulas, from a table of returns (one asset per column):
+
+![The Insert Portfolio fly-out: Covariance Estimate, Efficient Portfolios (GMVP, Tangency), Efficient Frontier (+ chart) and Portfolio Mean and SD](xl-edge-portfolio.png)
+
+- **Covariance Estimate** — the sample matrix, or one of three steadier
+  estimates: single-index (each asset's beta on a market series), constant
+  correlation, or shrinkage toward the diagonal.
+- **Efficient Portfolios (GMVP, Tangency)** — the global minimum-variance
+  portfolio and, given a risk-free rate, the highest-Sharpe tangency portfolio,
+  each with its mean, SD, Sharpe ratio and weights.
+- **Efficient Frontier (+ chart)** — the whole frontier with each asset, both
+  portfolios and the capital market line, drawn as a native chart.
+- **Portfolio Mean and SD** — for any set of weights you type.
+
+See the [Portfolio guide](docs/guides/XL-Edge-Guide-Portfolio.pdf).
 
 ### Productivity Tools
 
@@ -262,33 +327,30 @@ the ribbon:
 
 - **Page setup & footers** — standard page setup, portrait/landscape switches,
   confidentiality-footer management, insert company name.
-- **Format Tools** — number-scale and date-format toggles, financial-formatting
-  presets, font/colour/fill toggles, indent handling, remove empty rows &
-  columns, strip special formatting, set row heights / column widths across a
-  selection or the whole sheet, and more.
-- **Formula Tools** — fill right/down, wrap with `ROUND` / `IFERROR` /
-  parentheses / sign-flip, convert to absolute or relative references, change
-  `SUM` to `SUBTOTAL`, list a formula as text, trim/prefix/suffix text, scale a
-  range by 1000 or by a selected value, change case, and more.
-- **Tools** — **create a panel chart**, the **Monte Carlo** items (above:
-  distribution, copula, statistics, chart), **statistical diagnostics**, **time
-  series**, and install/update the library,
-  speak cell contents, toggle
-  gridlines, unmerge & center across,
-  copy sheets to a new file without formulas, remove formulas from a
-  selection / sheet / workbook, shrink the file, and quick jumps to the VBA
-  editor, macro dialog and add-in location.
+- **Format Tools** (29 commands) — expand/collapse the formula bar, toggle
+  gridlines, speak cell contents, unmerge & center across (selection, selected
+  sheets or all sheets), number-scale and date-format toggles,
+  financial-formatting presets, font/colour/fill toggles, indent handling,
+  remove empty rows & columns, strip special formatting, set row heights /
+  column widths across a selection or the whole sheet, and more.
+- **Formula Tools** (37 commands) — fill right/down, wrap with `ROUND` /
+  `IFERROR` / parentheses / sign-flip, convert to absolute or relative
+  references, change `SUM` to `SUBTOTAL`, list a formula as text,
+  trim/prefix/suffix text, a **Multiply or Divide Range** sub-menu (by 1000 or
+  by a selected value), a **Change Case of Text** sub-menu, copy sheets to a new
+  file without formulas, remove formulas from a selection / sheet / workbook,
+  and shrink the file.
+- **Stat Tools** — the statistical menus above, plus quick jumps to the macro
+  dialog, VBA editor, startup path and add-in location.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="xl-edge-format-tools.png" alt="The Format Tools menu: number-scale and date toggles, financial formatting presets, font, colour, fill and indent toggles, remove empty rows and columns, and row-height / column-width commands"></td>
-<td width="33%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, absolute and relative refs, SUM to SUBTOTAL, text trim and prefix / suffix, scale by 1000, and case changes"></td>
-<td width="33%" valign="top"><img src="xl-edge-tools.png" alt="The Tools menu: create panel chart, insert a Monte Carlo distribution, copula, statistics or chart, statistical diagnostics or time series (each a fly-out), install or update the Monte Carlo and statistical tools library, speak cell contents, expand formula bar, toggle grid, unmerge and center across, copy sheets without formulas, remove formulas, shrink file, and jumps to the macro dialog, VBA editor and add-in location"></td>
+<td width="50%" valign="top"><img src="xl-edge-format-tools.png" alt="The Format Tools menu: formula bar, gridline, speak-cells and unmerge commands; number-scale and date toggles and financial formatting presets; font, colour, fill and indent toggles; remove empty rows and columns, borders, custom styles and special formatting; and row-height / column-width commands"></td>
+<td width="50%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, change signs, SUM to SUBTOTAL, absolute and relative refs, exact copy, blanks and text trim / prefix / suffix commands, the Multiply or Divide Range and Change Case of Text sub-menus, copy sheets without formulas, remove formulas and shrink file"></td>
 </tr>
 <tr>
 <td align="center"><em>Format Tools</em></td>
 <td align="center"><em>Formula Tools</em></td>
-<td align="center"><em>Tools</em></td>
 </tr>
 </table>
 
@@ -297,6 +359,38 @@ the ribbon:
 A settings form and an About dialog. Constants (footer text, default row
 heights and column widths, formula-bar sizes) live in the settings store, so the
 defaults are yours to change without touching code.
+
+**Keyboard shortcuts.** XL Edge registers nine Ctrl-Shift shortcuts:
+**1** number formats, **2** number scale, **3** font size, **4** fonts,
+**6** font colours, **7** fill colours, **R** fill right, **D** fill down and
+**U** expand/collapse the formula bar. **Use the XL Edge Shortcuts?** in
+Settings turns them off and gives Excel its own keys back; the change applies
+on Save, with no restart.
+
+---
+
+## Guides
+
+Nine guides walk through the more involved tools on a worked example. Each one
+is a US Letter PDF with an **example workbook** whose numbers the guide quotes.
+The workbooks carry their own `fx.Risk…λ` functions in Name Manager, so they
+open and calculate **without XL Edge** (Microsoft 365 needed).
+
+| Guide | Example workbook | What it answers |
+|---|---|---|
+| [Bootstrap](docs/guides/XL-Edge-Guide-Bootstrap.pdf) | [xlsx](docs/guides/XL-Edge-Example-Bootstrap.xlsx) | How sure are your numbers? |
+| [Confidence Ellipse](docs/guides/XL-Edge-Guide-Confidence-Ellipse.pdf) | [xlsx](docs/guides/XL-Edge-Example-Confidence-Ellipse.xlsx) | An interval for two variables at once |
+| [Copula](docs/guides/XL-Edge-Guide-Copula.pdf) | [xlsx](docs/guides/XL-Edge-Example-Copula.xlsx) | When your inputs move together |
+| [Correlogram](docs/guides/XL-Edge-Guide-Correlogram.pdf) | [xlsx](docs/guides/XL-Edge-Example-Correlogram.xlsx) | Reading a series' memory |
+| [Monte Carlo](docs/guides/XL-Edge-Guide-Monte-Carlo.pdf) | [xlsx](docs/guides/XL-Edge-Example-Monte-Carlo.xlsx) | Should we build Plant 2? |
+| [Multivariate Time Series](docs/guides/XL-Edge-Guide-Multivariate-Time-Series.pdf) | [xlsx](docs/guides/XL-Edge-Example-Multivariate-Time-Series.xlsx) | Series that move together (VAR, VECM) |
+| [Outliers and Leverage](docs/guides/XL-Edge-Guide-Outliers-and-Leverage.pdf) | [xlsx](docs/guides/XL-Edge-Example-Outliers-and-Leverage.xlsx) | Finding the observations that don't fit |
+| [Portfolio](docs/guides/XL-Edge-Guide-Portfolio.pdf) | [xlsx](docs/guides/XL-Edge-Example-Portfolio.xlsx) | The efficient frontier in four formulas |
+| [SARIMA](docs/guides/XL-Edge-Guide-SARIMA.pdf) | [xlsx](docs/guides/XL-Edge-Example-SARIMA.xlsx) | Forecasting a series with a yearly rhythm |
+
+The guides are also at [edgewisedata.com/xl-edge](https://edgewisedata.com/xl-edge).
+Every example uses simulated, illustrative or public-domain data; each
+workbook's Read me sheet gives its source.
 
 ---
 

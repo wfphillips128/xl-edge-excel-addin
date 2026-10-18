@@ -12,6 +12,10 @@ Attribute VB_Name = "modMonteCarloCharts"
 '   fx.RiskTornado       the title, then one row per input, largest effect first
 '   fx.RiskChartFan      the title, a header, then one row per period of a block
 '                        of paths (Period, Lower, P50, Upper, band width, Plan, Mean)
+'   fx.RiskEllipse       the title, a header, then the ellipse's boundary points
+'                        (Point, X, Y) with its parameters beside them
+'   fx.RiskFrontier      the title, a header, then the frontier's points (Point, SD,
+'                        Mean) with the assets, portfolios and capital market line beside
 '
 ' TITLES ARE LINKED. Both blocks start with a title row (the tornado's subtitle
 ' sits beside its title), and the chart's title is a formula pointing at that
@@ -60,6 +64,7 @@ Private Const C_WHITE As Long = 16777215
 
 Private Const CHART_W As Double = 560
 Private Const CHART_H As Double = 340
+Private Const SHORT_BAR As Double = 0.12      ' tornado bar shorter than this share of the axis: label outside
 Private Const TITLE_PT As Single = 16
 Private Const SUBTITLE_PT As Single = 10.5
 
@@ -78,6 +83,11 @@ Private Const FAN_MEDIAN As Long = 3
 Private Const FAN_BAND As Long = 5
 Private Const FAN_PLAN As Long = 6
 
+' Columns of the fx.RiskEllipse point rows, and the parameter rows beside them.
+Private Const ELL_X As Long = 2
+Private Const ELL_Y As Long = 3
+Private Const ELL_VALUE As Long = 6               ' row 1 of the parameters: Center X, row 2: Center Y
+
 
 ' --- the three charts --------------------------------------------------------
 
@@ -87,7 +97,7 @@ Private Const FAN_PLAN As Long = 6
 Public Function McDrawOutcomeHistogram(ByVal ws As Worksheet, ByVal block As Range, _
                                        ByVal nMarks As Long, _
                                        ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
-    Dim obj As ChartObject, ch As Chart, ser As Series
+    Dim obj As ChartObject, ch As Chart, ser As SERIES
     Dim tag As String, mark As Range
     Dim i As Long
 
@@ -126,7 +136,7 @@ End Function
 ' the share of trials up to that edge - exact, and always on the bars' grid.
 Public Function McDrawHistogramSCurve(ByVal ws As Worksheet, ByVal block As Range, _
                                       ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
-    Dim obj As ChartObject, ch As Chart, ser As Series
+    Dim obj As ChartObject, ch As Chart, ser As SERIES
     Dim tag As String
 
     Set obj = NewChart(ws, atLeft, atTop, xlColumnClustered)
@@ -137,9 +147,12 @@ Public Function McDrawHistogramSCurve(ByVal ws As Worksheet, ByVal block As Rang
                BinColumn(ws, block, tag, "Count", COL_COUNT), "Trials per bin", C_NEUTRAL
     ch.ChartGroups(1).GapWidth = 8
 
+    ' Straight segments, not a smoothed curve: smoothing overshoots at a jump
+    ' (e.g. a spike of identical outcomes) and draws a cumulative % that dips,
+    ' which a cumulative distribution can never do. 30+ points look smooth anyway.
     Set ser = AddLine(ch, BinColumn(ws, block, tag, "X", COL_EDGE_X), _
                       BinColumn(ws, block, tag, "Cum", COL_CUM), "Cumulative %", C_ACCENT, msoLineSolid)
-    ser.ChartType = xlXYScatterSmoothNoMarkers
+    ser.ChartType = xlXYScatterLinesNoMarkers
     ser.Format.Line.weight = 2.5
 
     PinSecondary ch, 0, 1, True
@@ -158,8 +171,8 @@ Public Function McDrawTornado(ByVal ws As Worksheet, ByVal titleCell As Range, _
                               ByVal method As String, _
                               ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
     Dim obj As ChartObject, ch As Chart
-    Dim names As Range, s1 As Series, s2 As Series
-    Dim h As Double
+    Dim names As Range, s1 As SERIES, s2 As SERIES
+    Dim h As Double, span As Double
 
     ' Height grows with the number of inputs so the bars stay readable.
     h = Application.WorksheetFunction.Max(CHART_H, 110 + 26 * nInputs)
@@ -185,8 +198,13 @@ Public Function McDrawTornado(ByVal ws As Worksheet, ByVal titleCell As Range, _
                          "Input in its lowest 10%", C_NEUTRAL)
         Set s2 = AddBars(ch, names, topCell.offset(1, 4).Resize(nInputs, 1), _
                          "Input in its highest 10%", C_ACCENT)
-        LabelEachPoint s1, topCell.offset(1, 1), nInputs, False, True
-        LabelEachPoint s2, topCell.offset(1, 2), nInputs, False, True
+        ' Labels sit inside the bar's end, unless the bar is too short to hold
+        ' one (under SHORT_BAR of the axis): then just outside it, in gray.
+        With ch.Axes(xlValue, xlPrimary)
+            span = .MaximumScale - .MinimumScale
+        End With
+        LabelEachPoint s1, topCell.offset(1, 1), nInputs, False, True, span
+        LabelEachPoint s2, topCell.offset(1, 2), nInputs, False, True, span
         ch.Axes(xlValue, xlPrimary).TickLabels.NumberFormat = "+General;-General;0"
         ch.HasLegend = True
         ch.Legend.Position = xlLegendPositionBottom
@@ -218,7 +236,7 @@ End Function
 ' changes. (Zoom by hand in Format Axis if wanted.)
 Public Function McDrawFan(ByVal ws As Worksheet, ByVal block As Range, ByVal hasPlan As Boolean, _
                           ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
-    Dim obj As ChartObject, ch As Chart, ser As Series
+    Dim obj As ChartObject, ch As Chart, ser As SERIES
     Dim tag As String, cat As String
     Dim hdr As Range
 
@@ -252,6 +270,7 @@ Public Function McDrawFan(ByVal ws As Worksheet, ByVal block As Range, ByVal has
 
     With ch.Axes(xlCategory, xlPrimary)
         .AxisBetweenCategories = False                ' the band runs edge to edge
+        .TickLabelPosition = xlTickLabelPositionLow   ' v2.4: below the plot even when the band crosses 0
         .MajorTickMark = xlTickMarkOutside
         .TickLabels.Font.color = C_MUTED
         .TickLabels.Font.size = 9
@@ -265,6 +284,166 @@ Public Function McDrawFan(ByVal ws As Worksheet, ByVal block As Range, ByVal has
     ch.Legend.Font.color = C_MUTED
     ch.Legend.LegendEntries(1).Delete                 ' the invisible base
     Set McDrawFan = obj
+End Function
+
+' Confidence ellipse over the scatter of the data it was computed from. block is
+' the first cell of the fx.RiskEllipse spill; xData and yData are its two input
+' columns. One XY chart, everything on the PRIMARY axes: the data as gray
+' markers, the ellipse as an orange line read through hidden names (change
+' Points or Level and it redraws), the center as a dark-orange diamond read from
+' the parameter cells; the ellipse goes on last so a small one (a "Mean" ellipse
+' of a large sample) still shows over the diamond. Axis titles are linked to the
+' header's X and Y names.
+' THE AXES ARE FITTED AT DRAW TIME to the data and the ellipse, with a margin and
+' round limits. Left automatic, Excel starts an axis at 0 whenever the data's
+' range is more than about 17% of its maximum, which squeezes a scatter into a
+' corner - the shape is the point of this chart. The limits then stay as drawn:
+' if the data moves a long way, set the axis to Auto in Format Axis or re-insert.
+Public Function McDrawEllipse(ByVal ws As Worksheet, ByVal block As Range, _
+                              ByVal xData As Range, ByVal yData As Range, _
+                              ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
+    Dim obj As ChartObject, ch As Chart, ser As SERIES
+    Dim tag As String, hdr As Range, pts As Range
+
+    Set obj = NewChart(ws, atLeft, atTop, xlXYScatter)
+    Set ch = obj.Chart
+    tag = NewTag(ws, obj)
+    Set hdr = block.offset(1, 0)
+
+    Set ser = AddScatter(ch, xData, yData, "Data", xlXYScatter)
+    ser.markerStyle = xlMarkerStyleCircle
+    ser.markerSize = 5
+    ser.MarkerBackgroundColor = C_NEUTRAL
+    ser.MarkerForegroundColor = C_NEUTRAL
+
+    Set ser = AddScatter(ch, block.offset(2, ELL_VALUE - 1), block.offset(3, ELL_VALUE - 1), _
+                         "Center", xlXYScatter)
+    ser.markerStyle = xlMarkerStyleDiamond
+    ser.markerSize = 7
+    ser.MarkerBackgroundColor = C_ACTION
+    ser.MarkerForegroundColor = C_ACTION
+
+    Set ser = AddScatter(ch, BinColumn(ws, block, tag, "EllX", ELL_X, modMonteCarlo.MC_ELL_HEAD_ROWS), _
+                         BinColumn(ws, block, tag, "EllY", ELL_Y, modMonteCarlo.MC_ELL_HEAD_ROWS), _
+                         "Ellipse", xlXYScatterLinesNoMarkers)
+    With ser.Format.Line
+        .Visible = msoTrue
+        .ForeColor.RGB = C_ACCENT
+        .weight = 2.25
+        .DashStyle = msoLineSolid
+    End With
+
+    With block.SpillingToRange
+        Set pts = .offset(modMonteCarlo.MC_ELL_HEAD_ROWS, 0).Resize(.rows.count - modMonteCarlo.MC_ELL_HEAD_ROWS)
+    End With
+    StyleScatterAxis ch.Axes(xlCategory, xlPrimary), hdr.offset(0, ELL_X - 1)
+    StyleScatterAxis ch.Axes(xlValue, xlPrimary), hdr.offset(0, ELL_Y - 1)
+    FitAxis ch.Axes(xlCategory, xlPrimary), xData, pts.Columns(ELL_X)
+    FitAxis ch.Axes(xlValue, xlPrimary), yData, pts.Columns(ELL_Y)
+    LinkTitle ch, block
+    ch.HasLegend = True
+    ch.Legend.Position = xlLegendPositionBottom
+    ch.Legend.Font.color = C_MUTED
+    Set McDrawEllipse = obj
+End Function
+
+' Efficient frontier. block is the first cell of the fx.RiskFrontier spill and
+' nAssets the number of assets (the labeled rows beside the frontier: each asset,
+' then the minimum-variance portfolio, the tangency portfolio and the two ends of
+' the capital market line). One XY chart on the PRIMARY axes: the frontier as an
+' orange line read through hidden names (change Points and it redraws), the assets
+' as gray points labeled with their names (linked to the label cells), the two
+' portfolios as diamonds and the capital market line dashed. Without a risk-free
+' rate those last cells hold #N/A, which the chart skips. Axes are fitted at draw
+' time like the ellipse's; x starts at 0 when there is a capital market line, so
+' the line visibly starts at the risk-free rate. Percent labels for returns < 150%.
+Public Function McDrawFrontier(ByVal ws As Worksheet, ByVal block As Range, ByVal nAssets As Long, _
+                               ByVal atLeft As Double, ByVal atTop As Double) As ChartObject
+    Dim obj As ChartObject, ch As Chart, ser As SERIES
+    Dim tag As String, hdr As Range, pts As Range, side As Range
+    Dim i As Long, hasCml As Boolean, rf As Double
+
+    Set obj = NewChart(ws, atLeft, atTop, xlXYScatter)
+    Set ch = obj.Chart
+    tag = NewTag(ws, obj)
+    Set hdr = block.offset(1, 0)
+    Set side = block.offset(2, 4).Resize(nAssets + 4, 3)          ' Label, SD, Mean
+    hasCml = Not IsError(side.Cells(nAssets + 3, 2).Value2)
+
+    Set ser = AddScatter(ch, BinColumn(ws, block, tag, "FrX", 2, 2), BinColumn(ws, block, tag, "FrY", 3, 2), _
+                         "Efficient frontier", xlXYScatterLinesNoMarkers)
+    With ser.Format.Line
+        .Visible = msoTrue
+        .ForeColor.RGB = C_ACCENT
+        .weight = 2.5
+        .DashStyle = msoLineSolid
+    End With
+
+    Set ser = AddScatter(ch, side.Columns(2).Resize(nAssets), side.Columns(3).Resize(nAssets), "Assets", xlXYScatter)
+    ser.markerStyle = xlMarkerStyleCircle
+    ser.markerSize = 7
+    ser.MarkerBackgroundColor = C_NEUTRAL
+    ser.MarkerForegroundColor = C_NEUTRAL
+    For i = 1 To nAssets
+        With ser.points(i)
+            .HasDataLabel = True
+            .DataLabel.formula = "=" & side.Cells(i, 1).Address(External:=True)
+            .DataLabel.Position = xlLabelPositionRight
+            .DataLabel.Font.size = 9
+            .DataLabel.Font.color = C_MUTED
+        End With
+    Next i
+
+    Set ser = AddScatter(ch, side.Cells(nAssets + 1, 2), side.Cells(nAssets + 1, 3), "Minimum variance", xlXYScatter)
+    ser.markerStyle = xlMarkerStyleDiamond
+    ser.markerSize = 9
+    ser.MarkerBackgroundColor = C_ACTION
+    ser.MarkerForegroundColor = C_ACTION
+
+    If hasCml Then
+        Set ser = AddScatter(ch, side.Cells(nAssets + 2, 2), side.Cells(nAssets + 2, 3), "Tangency", xlXYScatter)
+        ser.markerStyle = xlMarkerStyleDiamond
+        ser.markerSize = 9
+        ser.MarkerBackgroundColor = C_INK
+        ser.MarkerForegroundColor = C_INK
+
+        Set ser = AddScatter(ch, side.Cells(nAssets + 3, 2).Resize(2), side.Cells(nAssets + 3, 3).Resize(2), _
+                             "Capital market line", xlXYScatterLinesNoMarkers)
+        With ser.Format.Line
+            .Visible = msoTrue
+            .ForeColor.RGB = C_INK
+            .weight = 1.5
+            .DashStyle = msoLineDash
+        End With
+    End If
+
+    With block.SpillingToRange
+        Set pts = .offset(2, 0).Resize(.rows.count - 2)
+    End With
+    StyleScatterAxis ch.Axes(xlCategory, xlPrimary), hdr.offset(0, 1)
+    StyleScatterAxis ch.Axes(xlValue, xlPrimary), hdr.offset(0, 2)
+    FitAxis ch.Axes(xlCategory, xlPrimary), pts.Columns(2), side.Columns(2).Resize(nAssets + 1)
+    FitAxis ch.Axes(xlValue, xlPrimary), pts.Columns(3), side.Columns(3).Resize(nAssets + 1)
+    If hasCml Then
+        ch.Axes(xlCategory, xlPrimary).MinimumScale = 0
+        rf = side.Cells(nAssets + 3, 3).Value2
+        With ch.Axes(xlValue, xlPrimary)
+            If rf < .MinimumScale Then .MinimumScale = Int(rf / .MajorUnit) * .MajorUnit
+        End With
+    End If
+    For i = 1 To 2
+        With ch.Axes(IIf(i = 1, xlCategory, xlValue), xlPrimary)
+            ' v2.4: decimals from the axis step, so monthly returns (steps of 0.5%) do not
+            ' show the same label twice
+            If Abs(.MaximumScale) <= 1.5 And Abs(.MinimumScale) <= 1.5 Then _
+                .TickLabels.NumberFormat = IIf(.MajorUnit < 0.001, "0.00%", IIf(.MajorUnit < 0.01, "0.0%", "0%"))
+        End With
+    Next i
+    LinkTitle ch, block
+    ch.HasLegend = True
+    ch.Legend.Position = xlLegendPositionBottom
+    ch.Legend.Font.color = C_MUTED
+    Set McDrawFrontier = obj
 End Function
 
 
@@ -351,7 +530,7 @@ End Function
 Private Sub AddFanLine(ByVal ch As Chart, ByVal xRef As String, ByVal yRef As String, _
                        ByVal nameCell As Range, ByVal color As Long, _
                        ByVal dash As MsoLineDashStyle, ByVal weight As Single)
-    Dim ser As Series
+    Dim ser As SERIES
     Set ser = ch.SeriesCollection.NewSeries
     ser.ChartType = xlLine
     ser.name = "=" & nameCell.Address(External:=True)
@@ -391,7 +570,7 @@ End Function
 ' One column series. xRef and yRef are series references from BinColumn.
 Private Sub AddColumns(ByVal ch As Chart, ByVal xRef As String, ByVal yRef As String, _
                        ByVal nm As String, ByVal color As Long)
-    Dim ser As Series
+    Dim ser As SERIES
     Set ser = ch.SeriesCollection.NewSeries
     ser.name = nm
     ser.XValues = xRef
@@ -401,8 +580,8 @@ Private Sub AddColumns(ByVal ch As Chart, ByVal xRef As String, ByVal yRef As St
 End Sub
 
 Private Function AddBars(ByVal ch As Chart, ByVal names As Range, ByVal vals As Range, _
-                         ByVal nm As String, ByVal color As Long) As Series
-    Dim ser As Series
+                         ByVal nm As String, ByVal color As Long) As SERIES
+    Dim ser As SERIES
     Set ser = ch.SeriesCollection.NewSeries
     ser.name = nm
     ser.XValues = names
@@ -418,8 +597,8 @@ End Function
 ' Range variable: handed over inside a Variant it raises Type mismatch.
 Private Function AddLine(ByVal ch As Chart, ByVal xs As Variant, ByVal ys As Variant, _
                          ByVal nm As String, ByVal color As Long, _
-                         ByVal dash As MsoLineDashStyle) As Series
-    Dim ser As Series, rg As Range
+                         ByVal dash As MsoLineDashStyle) As SERIES
+    Dim ser As SERIES, rg As Range
     Set ser = ch.SeriesCollection.NewSeries
     ser.ChartType = xlXYScatterLinesNoMarkers
     ser.AxisGroup = xlSecondary
@@ -442,12 +621,74 @@ Private Function AddLine(ByVal ch As Chart, ByVal xs As Variant, ByVal ys As Var
     Set AddLine = ser
 End Function
 
+' A series on the PRIMARY axes of an XY chart (unlike AddLine, which puts its
+' line on the secondary ones). xs and ys as in AddLine: ranges, or series
+' references from BinColumn.
+Private Function AddScatter(ByVal ch As Chart, ByVal xs As Variant, ByVal ys As Variant, _
+                            ByVal nm As String, ByVal kind As XlChartType) As SERIES
+    Dim ser As SERIES, rg As Range
+    Set ser = ch.SeriesCollection.NewSeries
+    ser.ChartType = kind
+    ser.name = nm
+    If IsObject(xs) Then
+        Set rg = xs
+        ser.XValues = rg
+        Set rg = ys
+        ser.Values = rg
+    Else
+        ser.XValues = xs
+        ser.Values = ys
+    End If
+    Set AddScatter = ser
+End Function
+
+' An XY chart's axis: muted labels, light gridlines, and a title LINKED to the
+' variable's name in the block's header.
+Private Sub StyleScatterAxis(ByVal ax As Axis, ByVal nameCell As Range)
+    ax.TickLabels.Font.color = C_MUTED
+    ax.TickLabels.Font.size = 9
+    ax.MajorTickMark = xlTickMarkOutside
+    ax.Format.Line.ForeColor.RGB = C_RULE
+    ax.HasMajorGridlines = True
+    ax.MajorGridlines.Format.Line.ForeColor.RGB = C_RULE
+    ax.HasTitle = True
+    ax.AxisTitle.formula = "=" & nameCell.Address(External:=True)
+    With ax.AxisTitle.Font
+        .color = C_MUTED
+        .size = 10
+        .bold = False
+    End With
+End Sub
+
+' Fixes an axis to cover two ranges with a 5% margin, on round limits that are
+' whole multiples of a 1-2-5 step chosen for about six gridlines.
+Private Sub FitAxis(ByVal ax As Axis, ByVal a As Range, ByVal b As Range)
+    Dim lo As Double, hi As Double, pad As Double, raw As Double, mag As Double, stp As Double
+    With Application.WorksheetFunction
+        lo = .Min(.Min(a), .Min(b))
+        hi = .Max(.Max(a), .Max(b))
+    End With
+    If hi <= lo Then Exit Sub                          ' nothing to span: leave it to Excel
+    pad = 0.05 * (hi - lo)
+    raw = (hi - lo + 2 * pad) / 6
+    mag = 10 ^ Int(Log(raw) / Log(10#))
+    Select Case raw / mag
+        Case Is <= 1: stp = mag
+        Case Is <= 2: stp = 2 * mag
+        Case Is <= 5: stp = 5 * mag
+        Case Else: stp = 10 * mag
+    End Select
+    ax.MinimumScale = Int((lo - pad) / stp) * stp
+    ax.MaximumScale = -Int(-(hi + pad) / stp) * stp
+    ax.MajorUnit = stp
+End Sub
+
 ' The label on a percentile line is LINKED to its Label cell ("P50  103.9"),
 ' so it updates with the model like everything else.
-Private Sub LabelTopPoint(ByVal ser As Series, ByVal labelCell As Range, _
+Private Sub LabelTopPoint(ByVal ser As SERIES, ByVal labelCell As Range, _
                           ByVal color As Long, ByVal pos As XlDataLabelPosition)
     Dim pt As Point
-    Set pt = ser.Points(2)
+    Set pt = ser.points(2)
     pt.HasDataLabel = True
     pt.DataLabel.formula = "=" & labelCell.Address(External:=True)
     pt.DataLabel.Position = pos
@@ -459,15 +700,23 @@ End Sub
 ' Data label on every bar, linked to the matching cell in a column of the block.
 ' Inside the bar end, in white, where a label outside the end would collide
 ' with the input names at the plot's left edge.
-Private Sub LabelEachPoint(ByVal ser As Series, ByVal firstCell As Range, ByVal n As Long, _
-                           ByVal asCorrelation As Boolean, ByVal inside As Boolean)
-    Dim i As Long, pt As Point
+Private Sub LabelEachPoint(ByVal ser As SERIES, ByVal firstCell As Range, ByVal n As Long, _
+                           ByVal asCorrelation As Boolean, ByVal inside As Boolean, _
+                           Optional ByVal axisSpan As Double = 0)
+    Dim i As Long, pt As Point, vals As Variant, fits As Boolean
+    vals = ser.Values
     For i = 1 To n
-        Set pt = ser.Points(i)
+        Set pt = ser.points(i)
         pt.HasDataLabel = True
         pt.DataLabel.formula = "=" & firstCell.offset(i - 1, 0).Address(External:=True)
         pt.DataLabel.Font.size = 9
-        If inside Then
+        ' A white label inside a short bar is clipped; when the axis span is
+        ' known, short bars get their label outside instead.
+        fits = True
+        If inside And axisSpan > 0 Then
+            If IsNumeric(vals(i)) Then fits = Abs(vals(i)) >= SHORT_BAR * axisSpan
+        End If
+        If inside And fits Then
             pt.DataLabel.Position = xlLabelPositionInsideEnd
             pt.DataLabel.Font.color = C_WHITE
             pt.DataLabel.Font.bold = True

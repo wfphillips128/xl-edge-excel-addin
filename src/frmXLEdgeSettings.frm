@@ -28,6 +28,7 @@ Private lblConstName  As MSForms.label
 Private lblHint       As MSForms.label
 Private txtValue      As MSForms.TextBox
 Private txtCompany    As MSForms.TextBox
+Private cboValue      As MSForms.ComboBox       ' v2.4: Yes / No settings
 
 Private WithEvents lstConstants As MSForms.ListBox
 Attribute lstConstants.VB_VarHelpID = -1
@@ -67,6 +68,7 @@ Private Enum eValType
     vtNumber = 1
     vtDate = 2
     vtText = 3
+    vtYesNo = 4
 End Enum
 
 ' ============================================================================
@@ -143,6 +145,17 @@ Private Sub BuildConstantsPage(ByVal pg As Object)
         .Multiline = True                  ' the footer text is long
         .WordWrap = True
         .EnterKeyBehavior = False
+    End With
+
+    ' A Yes / No setting is edited with this drop-down instead of the text box; it
+    ' sits in the same spot, and ShowSelectedConstant shows whichever one applies.
+    Set cboValue = pg.Controls.Add("Forms.ComboBox.1", "cboValue", True)
+    With cboValue
+        .Left = 8: .top = 210: .width = 120: .Height = 18
+        .Style = fmStyleDropDownList       ' pick from the list only - no typing
+        .AddItem "Yes"
+        .AddItem "No"
+        .Visible = False
     End With
 
     Set cmdUpdate = pg.Controls.Add("Forms.CommandButton.1", "cmdUpdate", True)
@@ -225,6 +238,8 @@ Private Function KeyType(ByVal key As String) As eValType
             KeyType = vtDate
         Case "MYFOOTER"
             KeyType = vtText
+        Case "USE_XLEDGE_SHORTCUTS"
+            KeyType = vtYesNo
         Case Else
             KeyType = vtNumber
     End Select
@@ -238,9 +253,11 @@ Private Function KeyHint(ByVal key As String) As String
         Case "ITD_START"
             KeyHint = "Inception-to-date start. The earliest date any ITD timeline filter reaches back to."
         Case "FORMULABAR_HEIGHT_SM"
-            KeyHint = "Collapsed formula bar height, in lines. Toggled by Ctrl-Shift-U."
+            KeyHint = "Collapsed formula bar height, in lines. Toggled by Ctrl-Shift-U " & _
+                      "(when the XL Edge shortcuts are on) or the ribbon button."
         Case "FORMULABAR_HEIGHT_LG"
-            KeyHint = "Expanded formula bar height, in lines. Toggled by Ctrl-Shift-U."
+            KeyHint = "Expanded formula bar height, in lines. Toggled by Ctrl-Shift-U " & _
+                      "(when the XL Edge shortcuts are on) or the ribbon button."
         Case "HEADER_ROW_HEIGHT_SINGLE"
             KeyHint = "Row height, in points, for a pivot header that occupies one row."
         Case "HEADER_ROW_HEIGHT_MULTI"
@@ -255,8 +272,23 @@ Private Function KeyHint(ByVal key As String) As String
         Case "MYFOOTER"
             KeyHint = "Confidentiality text printed in the page footer. Plain wording only -- " & _
                       "the point size is applied automatically from FOOTER_FONT_SIZE."
+        Case "USE_XLEDGE_SHORTCUTS"
+            KeyHint = "Yes: XL Edge's Ctrl-Shift keys (1, 2, 3, 4, 6, 7 for the formatting " & _
+                      "toggles; U formula bar; R and D fill right / down). No: Excel's own " & _
+                      "shortcuts stay as they are. Takes effect as soon as you click Save."
         Case Else
             KeyHint = "(No description available for this setting.)"
+    End Select
+End Function
+
+' What the list and the heading show for a setting. Most show their key; a setting
+' with a question-style label shows that instead. The key itself never changes.
+Private Function KeyLabel(ByVal key As String) As String
+    Select Case UCase$(Trim$(key))
+        Case "USE_XLEDGE_SHORTCUTS"
+            KeyLabel = "Use the XL Edge Shortcuts?"
+        Case Else
+            KeyLabel = key
     End Select
 End Function
 
@@ -264,6 +296,7 @@ Private Function TypeLabel(ByVal t As eValType) As String
     Select Case t
         Case vtDate:   TypeLabel = "date"
         Case vtText:   TypeLabel = "text"
+        Case vtYesNo:  TypeLabel = "Yes / No"
         Case Else:     TypeLabel = "number"
     End Select
 End Function
@@ -278,6 +311,8 @@ Private Function DisplayValue(ByVal key As String, ByVal v As Variant) As String
             Else
                 DisplayValue = CStr(v)
             End If
+        Case vtYesNo
+            DisplayValue = IIf(AddInStorage.ParseYesNo(v, True), "Yes", "No")
         Case Else
             DisplayValue = CStr(v)
     End Select
@@ -329,7 +364,7 @@ Private Sub RefreshConstantList()
     lstConstants.Clear
     Dim i As Long
     For i = 1 To mCount
-        lstConstants.AddItem mKeys(i)
+        lstConstants.AddItem KeyLabel(mKeys(i))
         lstConstants.List(lstConstants.ListCount - 1, 1) = DisplayValue(mKeys(i), mVals(i))
     Next i
 
@@ -365,15 +400,26 @@ Private Sub ShowSelectedConstant()
         lblHint.caption = ""
         txtValue.text = ""
         txtValue.Enabled = False
+        txtValue.Visible = True
+        cboValue.Visible = False
         cmdUpdate.Enabled = False
         Exit Sub
     End If
 
+    Dim yn As Boolean
+    yn = (KeyType(mKeys(i)) = vtYesNo)
+    txtValue.Visible = Not yn
+    cboValue.Visible = yn
     txtValue.Enabled = True
     cmdUpdate.Enabled = True
-    lblConstName.caption = mKeys(i) & "   (" & TypeLabel(KeyType(mKeys(i))) & ")"
+    lblConstName.caption = KeyLabel(mKeys(i)) & "   (" & TypeLabel(KeyType(mKeys(i))) & ")"
     lblHint.caption = KeyHint(mKeys(i))
-    txtValue.text = DisplayValue(mKeys(i), mVals(i))
+    If yn Then
+        cboValue.value = DisplayValue(mKeys(i), mVals(i))
+        txtValue.text = ""
+    Else
+        txtValue.text = DisplayValue(mKeys(i), mVals(i))
+    End If
 End Sub
 
 ' ============================================================================
@@ -390,7 +436,11 @@ Private Sub cmdUpdate_Click()
     If i < 1 Or i > mCount Then Exit Sub
 
     Dim raw As String
-    raw = Trim$(txtValue.text)
+    If KeyType(mKeys(i)) = vtYesNo Then
+        raw = Trim$(CStr(cboValue.value))
+    Else
+        raw = Trim$(txtValue.text)
+    End If
 
     ' Validate against the setting's kind BEFORE accepting it. Catching a bad
     ' entry here is the whole reason the form exists -- the same typo made
@@ -405,6 +455,14 @@ Private Sub cmdUpdate_Click()
                 Exit Sub
             End If
             mVals(i) = CDate(raw)
+
+        Case vtYesNo
+            If raw <> "Yes" And raw <> "No" Then
+                MsgBox "Choose Yes or No.", vbExclamation, "XL Edge Settings"
+                cboValue.SetFocus
+                Exit Sub
+            End If
+            mVals(i) = raw
 
         Case vtNumber
             If Len(raw) = 0 Or Not IsNumeric(raw) Then
@@ -629,5 +687,7 @@ End Sub
 Public Property Get Saved() As Boolean
     Saved = mSaved
 End Property
+
+
 
 

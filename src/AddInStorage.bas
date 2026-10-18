@@ -89,6 +89,7 @@ Private Const DEF_HEADER_ROW_HEIGHT_MULTI  As Double = 32
 Private Const DEF_DEFAULT_ROW_HEIGHT       As Double = 15
 Private Const DEF_DEFAULT_COLUMN_WIDTH     As Double = 15
 Private Const DEF_FOOTER_FONT_SIZE         As Double = 8
+Private Const DEF_USE_XLEDGE_SHORTCUTS     As Boolean = True    ' v2.4: Yes keeps the old behaviour
 Private Const DEF_MYFOOTER                 As String = _
     "This report contains confidential information. " & _
     "Unauthorized disclosure or distribution is prohibited."
@@ -338,6 +339,28 @@ Public Function ConstDate(ByVal key As String, ByVal fallback As Date) As Date
     End If
 End Function
 
+' A Yes / No setting. Yes, Y, True, On and 1 read as True; No, N, False, Off and 0 as
+' False; a real Boolean or a number is taken as it is. Anything else -- a blank, a typo
+' -- gives the fallback, so a damaged cell can never switch a feature off by accident.
+Public Function ParseYesNo(ByVal v As Variant, ByVal fallback As Boolean) As Boolean
+    ParseYesNo = fallback
+    If IsEmpty(v) Or IsError(v) Then Exit Function
+    If VarType(v) = vbBoolean Then
+        ParseYesNo = CBool(v)
+        Exit Function
+    End If
+    Select Case UCase$(Trim$(CStr(v)))
+        Case "YES", "Y", "TRUE", "ON", "1":   ParseYesNo = True
+        Case "NO", "N", "FALSE", "OFF", "0":  ParseYesNo = False
+        Case Else
+            If IsNumeric(v) Then ParseYesNo = (CDbl(v) <> 0)
+    End Select
+End Function
+
+Public Function ConstYesNo(ByVal key As String, ByVal fallback As Boolean) As Boolean
+    ConstYesNo = ParseYesNo(ConstantValue(key), fallback)
+End Function
+
 Public Function ConstString(ByVal key As String, ByVal fallback As String) As String
     Dim v As Variant
     v = ConstantValue(key)
@@ -407,6 +430,12 @@ Public Property Get myFooter() As String
                ConstString("myFooter", DEF_MYFOOTER)
 End Property
 
+' v2.4. Whether XL Edge replaces Excel's Ctrl-Shift shortcuts with its own (see
+' modFinancial_Standards.CreateShortcuts). "No" leaves Excel's keys alone.
+Public Property Get USE_XLEDGE_SHORTCUTS() As Boolean
+    USE_XLEDGE_SHORTCUTS = ConstYesNo("USE_XLEDGE_SHORTCUTS", DEF_USE_XLEDGE_SHORTCUTS)
+End Property
+
 ' The footer prose WITHOUT the size code -- what the settings form shows and
 ' edits. Keep these two in sync if the storage key ever changes.
 Public Property Get FooterTextRaw() As String
@@ -453,6 +482,63 @@ Public Function SetConstant(ByVal key As String, ByVal newValue As Variant) As B
 
 failed:
     mLastError = "Error " & Err.Number & " writing '" & key & "': " & Err.description
+End Function
+
+' Adds a setting row to tblConstants if the key is not there yet, with the given value,
+' and returns True (also when the key already exists - its value is left alone).
+' For upgrading a workbook to a build that has a new setting: run it once from the
+' Immediate window in XL Edge.xlsm, then save:
+'     ? AddInStorage.EnsureConstant("USE_XLEDGE_SHORTCUTS", "Yes")
+' The table is grown with ListObject.Resize into the empty row below it, never with
+' ListRows.Add, for the reason given at SetCompanyList: Add shifts cells, and the
+' tables below share columns. If the row below is not empty it refuses (LastError).
+Public Function EnsureConstant(ByVal key As String, ByVal value As Variant) As Boolean
+    On Error GoTo failed
+    mLastError = ""
+    If HasConstantRow(key) Then
+        EnsureConstant = True
+        Exit Function
+    End If
+
+    Dim lo As ListObject
+    Set lo = ConstantsTable()
+    Dim below As Range
+    Set below = lo.Range.rows(lo.Range.rows.count).offset(1, 0)
+    If Application.WorksheetFunction.CountA(below) > 0 Then
+        mLastError = "The row below tblConstants (" & below.Address(False, False) & _
+                     ") is not empty, so the table cannot grow into it."
+        Exit Function
+    End If
+    If Len(OverlapsAnotherTable(lo, below)) > 0 Then
+        mLastError = "The row below tblConstants belongs to " & OverlapsAnotherTable(lo, below) & "."
+        Exit Function
+    End If
+
+    lo.Resize lo.Range.Resize(lo.Range.rows.count + 1)
+    With lo.ListRows(lo.ListRows.count).Range
+        .Cells(1, lo.ListColumns(CONST_KEY_COLUMN).index).value = key
+        .Cells(1, lo.ListColumns(CONST_VAL_COLUMN).index).value = value
+    End With
+    InvalidateCache
+    EnsureConstant = True
+    Exit Function
+
+failed:
+    mLastError = "Error " & Err.Number & " adding '" & key & "': " & Err.description
+End Function
+
+' True if a row with this key exists in tblConstants, whatever its value.
+Private Function HasConstantRow(ByVal key As String) As Boolean
+    Dim k As Variant
+    k = ConstantKeys()
+    If Not HasItems(k) Then Exit Function
+    Dim i As Long
+    For i = LBound(k) To UBound(k)
+        If StrComp(Trim$(CStr(k(i))), key, vbTextCompare) = 0 Then
+            HasConstantRow = True
+            Exit Function
+        End If
+    Next i
 End Function
 
 ' Replace the whole company list with the supplied 1-D array.

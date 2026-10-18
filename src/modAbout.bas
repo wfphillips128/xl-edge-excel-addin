@@ -21,7 +21,7 @@ Option Explicit
 '  EDIT THIS when you ship a new build.
 ' ----------------------------------------------------------------------------
 Public Const XLEDGE_NAME    As String = "XL Edge"
-Public Const XLEDGE_VERSION As String = "2.31"
+Public Const XLEDGE_VERSION As String = "2.4"
 Public Const XLEDGE_COPYRIGHT As String = "Copyright (c) 2026 W Phillips, edgewisedata.com"
 
 ' ============================================================================

@@ -1,6 +1,6 @@
 Attribute VB_Name = "modMonteCarloRibbon"
 ' =============================================================================
-' modMonteCarloRibbon - the Monte Carlo buttons on the Tools menu.
+' modMonteCarloRibbon - the Monte Carlo and statistics buttons on the Stat Tools menu.
 ' Copyright (c) 2026 W Phillips, edgewisedata.com. MIT License.
 '
 ' UI ONLY. Every MsgBox and InputBox in this feature is here; every decision it
@@ -21,7 +21,10 @@ Attribute VB_Name = "modMonteCarloRibbon"
 '                                        McC_ClaytonNeg and McC_FrankNeg)
 '   McT_*       -> McPickTimeSeries     (Insert Time Series menu:
 '                                        simulators and Fit functions)
-'   McX_*       -> McPickDiagnostic     (Insert Statistical Diagnostics menu)
+'   McX_*       -> McPickDiagnostic     (Insert Statistical Diagnostics menu, and the
+'                                        Test a series section of Insert Time Series)
+'   McB_*       -> McPickBootstrap      (Insert Bootstrap menu)
+'   McP_*       -> McPickPortfolio      (Insert Portfolio menu)
 '   McStatsBtn          -> McInsertStats                (Insert Monte Carlo Statistics menu)
 '   McStatsDetailBtn    -> McInsertStatsDetail
 '   McVarTableBtn       -> McInsertVariablesTable
@@ -85,31 +88,50 @@ Public Sub McPickTimeSeries(control As IRibbonControl)
     End If
 End Sub
 
-' The six Diagnostics buttons. Data is either one table of history (one variable
-' per column; names from the row above) or the spilled results of several
-' variables, Ctrl-clicked - the same choice the Variables Table offers.
+' The Diagnostics buttons, and the series tests on the Time Series menu. Data is
+' either one table of history (one variable per column; names from the row above)
+' or the spilled results of several variables, Ctrl-clicked - the same choice the
+' Variables Table offers. Regression items ask for Y and X separately instead.
 Public Sub McPickDiagnostic(control As IRibbonControl)
     Dim wb As Workbook
-    Dim picked As Range, area As Range, anchor As Range, target As Range
-    Dim refs As New Collection, labels As New Collection, seen As New Collection
+    Dim picked As Range, area As Range, anchor As Range, target As Range, xr As Range, yr As Range
+    Dim refs As New Collection, labels As New Collection, seen As New Collection, anchors As New Collection
     Dim dataRef As String, namesRef As String, formulaText As String, key As String, startAt As String
-    Dim opt1 As String, opt2 As String, opt3 As String, answer As String, title As String
+    Dim opt1 As String, opt2 As String, opt3 As String, answer As String, title As String, sizeArg As String
+    Dim promptText As String
     Dim n As Long, k As Long, added As Long
-    Dim plain As Boolean
+    Dim plain As Boolean, oneCol As Boolean
     Dim size As Variant
 
     Dim fromVer As String, why As String
     On Error GoTo Oops
     If Not HaveWorkbook(wb) Then Exit Sub
     title = Mid$(control.id, 5)
+    If modMonteCarlo.McDiagIsRegression(control.id) Then
+        PickRegression control.id
+        Exit Sub
+    End If
+    oneCol = modMonteCarlo.McDiagIsOneColumn(control.id)
 
+    Select Case True
+        Case oneCol
+            promptText = "Select the SERIES - one column, oldest first (a header above it names it)," & vbCrLf & _
+                         "or any cell of a spilled result."
+        Case control.id = "McX_Benford"
+            promptText = "Select the AMOUNTS to test - any shape; blanks, text and zeros are left out." & vbCrLf & _
+                         "Benford's law needs several hundred amounts spanning a few orders of magnitude."
+        Case control.id = "McX_Ellipse"
+            promptText = "Select the TWO variables - X then Y:" & vbCrLf & vbCrLf & _
+                         "  - a two-column table (its header row names them), or" & vbCrLf & _
+                         "  - any cell of each one's spilled trials; hold Ctrl to pick the second."
+        Case Else
+            promptText = "Select the DATA - one variable per column:" & vbCrLf & vbCrLf & _
+                         "  - a table of history (its header row, if any, names the variables), or" & vbCrLf & _
+                         "  - any cell of each variable's spilled trials; hold Ctrl to pick several."
+    End Select
     If TypeName(Selection) = "Range" Then startAt = Selection.Address(External:=False)
     On Error Resume Next
-    Set picked = Application.InputBox( _
-        prompt:="Select the DATA - one variable per column:" & vbCrLf & vbCrLf & _
-                "  - a table of history (its header row, if any, names the variables), or" & vbCrLf & _
-                "  - any cell of each variable's spilled trials; hold Ctrl to pick several.", _
-        title:=DIALOG_TITLE, Default:=startAt, Type:=8)
+    Set picked = Application.InputBox(prompt:=promptText, title:=DIALOG_TITLE, Default:=startAt, Type:=8)
     On Error GoTo Oops
     If picked Is Nothing Then Exit Sub
 
@@ -125,6 +147,7 @@ Public Sub McPickDiagnostic(control As IRibbonControl)
             key = anchor.Worksheet.name & "!" & anchor.Address
             If Not InCollection(seen, key) Then
                 seen.Add key, key
+                anchors.Add anchor
                 If anchor.HasSpill Then
                     k = k + anchor.SpillingToRange.Columns.count
                     If n = 0 Then n = anchor.SpillingToRange.rows.count
@@ -138,7 +161,13 @@ Public Sub McPickDiagnostic(control As IRibbonControl)
         Warn "Select at least three rows of data."
         Exit Sub
     End If
-    If k < 2 And control.id <> "McX_Normal" Then
+    If oneCol And k <> 1 Then
+        Warn "This test works on one series: select a single column."
+        Exit Sub
+    ElseIf control.id = "McX_Ellipse" And k <> 2 Then
+        Warn "A confidence ellipse needs exactly two variables: X and Y."
+        Exit Sub
+    ElseIf k < 2 And Not oneCol And control.id <> "McX_Normal" And control.id <> "McX_Benford" Then
         Warn "This diagnostic compares variables: select at least two columns."
         Exit Sub
     End If
@@ -199,11 +228,86 @@ Public Sub McPickDiagnostic(control As IRibbonControl)
                 If MsgBox("That is " & Format$(n, "#,##0") & " rows - the result has one row per observation. " & _
                           "Continue?", vbOKCancel + vbQuestion, DIALOG_TITLE) = vbCancel Then Exit Sub
             End If
+        Case "McX_BoxCox"
+            answer = AskText("Confidence level of the interval for lambda, as alpha (0.05 = 95%)?", "0.05")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "0.05" Then opt1 = answer
+        Case "McX_Benford"
+            answer = AskText("Which test?" & vbCrLf & vbCrLf & _
+                             "1 = first digit (9 rows)" & vbCrLf & _
+                             "2 = first two digits, 10-99 (90 rows) - the sharpest, e.g. for amounts just under a limit" & vbCrLf & _
+                             "L2 = last two digits, 00-99 (100 rows) - rounded or invented amounts", "1")
+            If Len(answer) = 0 Then Exit Sub
+            Select Case UCase$(answer)
+                Case "1"
+                Case "2": opt1 = "2"
+                Case "L2": opt1 = """L2"""
+                Case Else
+                    Warn "Type 1, 2 or L2."
+                    Exit Sub
+            End Select
+            answer = AskText("Smallest amount to test? (Nigrini's convention is 10.)", "10")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "10" Then opt2 = answer
+        Case "McX_Ellipse"
+            answer = AskText("Which ellipse?" & vbCrLf & vbCrLf & _
+                             "Prediction = where a NEW observation falls (the usual choice)" & vbCrLf & _
+                             "Mean = where the true mean lies (shrinks as n grows)" & vbCrLf & _
+                             "Normal = the bivariate normal contour, estimates taken as exact", "Prediction")
+            If Len(answer) = 0 Then Exit Sub
+            If UCase$(answer) <> "PREDICTION" Then opt2 = """" & answer & """"
+            answer = AskText("Probability it should hold (0.95 = 95%)?", "0.95")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "0.95" Then opt1 = answer
+        Case "McX_ACF", "McX_AutoCov"
+            answer = AskText("Highest lag? (auto = MIN(10 LOG10(n), n - 1) = " & _
+                             Application.WorksheetFunction.Min(Int(10 * Log(n) / Log(10#)), n - 1) & " here)", "auto")
+            If Len(answer) = 0 Then Exit Sub
+            If LCase$(answer) <> "auto" Then opt1 = answer
+            If control.id = "McX_ACF" Then
+                answer = AskText("Significance level alpha for the bands and the Ljung-Box test?", "0.05")
+                If Len(answer) = 0 Then Exit Sub
+                If answer <> "0.05" Then opt2 = answer
+                answer = AskText("Testing the residuals of a fitted ARMA(p, q)? Type p + q so Ljung-Box " & _
+                                 "uses the right degrees of freedom; otherwise 0.", "0")
+                If Len(answer) = 0 Then Exit Sub
+                If answer <> "0" Then opt3 = answer
+            Else
+                Select Case MsgBox("Divide by n - 1 (the sample variance at lag 0)?" & vbCrLf & vbCrLf & _
+                                   "Yes: n - 1.   No: n (the usual time-series convention).", _
+                                   vbYesNoCancel + vbQuestion, DIALOG_TITLE)
+                    Case vbCancel: Exit Sub
+                    Case vbNo: opt2 = """n"""
+                End Select
+            End If
+        Case "McX_ARCH"
+            answer = AskText("Highest lag order to test?", "5")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "5" Then opt1 = answer
+            answer = AskText("Significance level alpha?", "0.05")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "0.05" Then opt2 = answer
+        Case "McX_UnitRoot"
+            Select Case MsgBox("Does the series trend?" & vbCrLf & vbCrLf & _
+                               "Yes: test around a trend (constant and trend).   No: around a level (constant).", _
+                               vbYesNoCancel + vbQuestion, DIALOG_TITLE)
+                Case vbCancel: Exit Sub
+                Case vbYes: opt1 = """ct"""
+            End Select
+            answer = AskText("Lags for the Augmented Dickey-Fuller test? (auto = chosen by AIC)", "auto")
+            If Len(answer) = 0 Then Exit Sub
+            If LCase$(answer) <> "auto" Then opt2 = answer
+            answer = AskText("Significance level alpha?", "0.05")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "0.05" Then opt3 = answer
     End Select
 
-    size = modMonteCarlo.McDiagSize(control.id, n, k, Replace(opt1, """", ""))
+    sizeArg = Replace(opt1, """", "")
+    If control.id = "McX_Ellipse" Then sizeArg = opt3
+    size = modMonteCarlo.McDiagSize(control.id, n, k, sizeArg)
     Set target = AskTarget("Where should the " & LCase$(title) & " block go?" & vbCrLf & vbCrLf & _
-                           BlockSize(CLng(size(0)), CLng(size(1))))
+                           BlockSize(CLng(size(0)), CLng(size(1))) & _
+                           IIf(control.id = "McX_Ellipse", " The chart is placed to the right.", ""))
     If target Is Nothing Then Exit Sub
     If Not TargetIsClear(target, CLng(size(0)), CLng(size(1))) Then Exit Sub
 
@@ -215,22 +319,33 @@ Public Sub McPickDiagnostic(control As IRibbonControl)
                 namesRef = picked.rows(1).offset(-1, 0).Address(External:=(picked.Worksheet.name <> target.Worksheet.name))
             End If
         End If
+        If control.id = "McX_Ellipse" Then
+            dataRef = "CHOOSECOLS(" & dataRef & ", 1), CHOOSECOLS(" & dataRef & ", 2)"
+            Set xr = picked.Columns(1)
+            Set yr = picked.Columns(2)
+        End If
     Else
-        Set seen = New Collection
-        For Each area In picked.Areas
-            Set anchor = modMonteCarlo.McSpillAnchor(area)
-            key = anchor.Worksheet.name & "!" & anchor.Address
-            If Not InCollection(seen, key) Then
-                seen.Add key, key
-                refs.Add modMonteCarlo.McSpillReference(anchor, target)
-                labels.Add modMonteCarlo.McLabelFragment(anchor, target)
-            End If
-        Next area
+        For Each anchor In anchors
+            refs.Add modMonteCarlo.McSpillReference(anchor, target)
+            labels.Add modMonteCarlo.McLabelFragment(anchor, target)
+        Next anchor
         If refs.count = 1 Then
             dataRef = refs(1)
+            If oneCol Or control.id = "McX_Benford" Then namesRef = labels(1)
         Else
             dataRef = "HSTACK(" & JoinRefs(refs) & ")"
             If refs.count = k Then namesRef = "HSTACK(" & JoinRefs(labels) & ")"
+        End If
+        If control.id = "McX_Ellipse" Then
+            If refs.count = 2 Then
+                dataRef = JoinRefs(refs)
+                Set xr = SpilledOrSelf(anchors(1))
+                Set yr = SpilledOrSelf(anchors(2))
+            Else
+                dataRef = "CHOOSECOLS(" & refs(1) & ", 1), CHOOSECOLS(" & refs(1) & ", 2)"
+                Set xr = SpilledOrSelf(anchors(1)).Columns(1)
+                Set yr = SpilledOrSelf(anchors(1)).Columns(2)
+            End If
         End If
     End If
 
@@ -243,17 +358,584 @@ Public Sub McPickDiagnostic(control As IRibbonControl)
     formulaText = modMonteCarlo.McBuildDiag(control.id, dataRef, namesRef, opt1, opt2, opt3)
     modMonteCarlo.McWriteFormula target, formulaText
     target.Worksheet.Calculate
-    AppStateManager.FastModeOff
 
     If IsError(target.Value2) Then
+        AppStateManager.FastModeOff
         Warn "The result came back as " & target.text & "." & vbCrLf & vbCrLf & _
              "Usual causes: text or blanks in the data, columns of different lengths, a column " & _
-             "that never changes, or (for multicollinearity) a variable that is an exact mix of " & _
-             "the others. The formula has been left in " & target.Address(False, False) & "."
+             "that never changes, too few values for the lags asked for, or (for multicollinearity) " & _
+             "a variable that is an exact mix of the others. The formula has been left in " & _
+             target.Address(False, False) & "."
+        Exit Sub
+    End If
+    If control.id = "McX_Ellipse" Then
+        modMonteCarloCharts.McDrawEllipse target.Worksheet, target, xr, yr, _
+                                          target.offset(0, modMonteCarlo.MC_ELL_COLS + 1).Left, target.top
+    End If
+    AppStateManager.FastModeOff
+    MsgBox title & " written to " & target.Address(False, False) & "." & vbCrLf & vbCrLf & _
+           formulaText & vbCrLf & vbCrLf & InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
+    Exit Sub
+
+Oops:
+    AppStateManager.FastModeOff
+    ShowError
+End Sub
+
+' A spilled result's whole range, or the cell itself when it does not spill.
+Private Function SpilledOrSelf(ByVal anchor As Range) As Range
+    If anchor.HasSpill Then
+        Set SpilledOrSelf = anchor.SpillingToRange
+    Else
+        Set SpilledOrSelf = anchor
+    End If
+End Function
+
+' Y and X for a regression: two selections with the same number of rows. Plain
+' ranges or spilled results; returns False on Cancel or a mismatch (already said).
+Private Function PickYX(ByRef yRange As Range, ByRef xRange As Range) As Boolean
+    Dim yPick As Range, xPick As Range
+    On Error Resume Next
+    Set yPick = Application.InputBox(prompt:="Select Y - the variable to explain, one column " & _
+                                     "(a header above it names it), or any cell of a spilled result.", _
+                                     title:=DIALOG_TITLE, Type:=8)
+    On Error GoTo 0
+    If yPick Is Nothing Then Exit Function
+    On Error Resume Next
+    Set xPick = Application.InputBox(prompt:="Select X - the explanatory variables, one or more columns " & _
+                                     "with the same rows as Y (headers above them name them).", _
+                                     title:=DIALOG_TITLE, Type:=8)
+    On Error GoTo 0
+    If xPick Is Nothing Then Exit Function
+    Set yRange = SpilledOrSelf(modMonteCarlo.McSpillAnchor(yPick))
+    If Not modMonteCarlo.McSpillAnchor(yPick).HasSpill Then Set yRange = yPick
+    Set xRange = SpilledOrSelf(modMonteCarlo.McSpillAnchor(xPick))
+    If Not modMonteCarlo.McSpillAnchor(xPick).HasSpill Then Set xRange = xPick
+    If yRange.Columns.count <> 1 Then
+        Warn "Y must be a single column."
+        Exit Function
+    End If
+    If yRange.rows.count <> xRange.rows.count Then
+        Warn "Y has " & yRange.rows.count & " rows and X has " & xRange.rows.count & ". They must match, row for row."
+        Exit Function
+    End If
+    If yRange.rows.count < xRange.Columns.count + 3 Then
+        Warn "Too few rows: a regression needs more observations than coefficients."
+        Exit Function
+    End If
+    PickYX = True
+End Function
+
+' A formula reference to a range: the spill reference ("A2#") when it is a whole
+' spilled result, else its address - sheet-qualified when target is elsewhere.
+Private Function RangeRef(ByVal rg As Range, ByVal target As Range) As String
+    Dim anchor As Range
+    Set anchor = modMonteCarlo.McSpillAnchor(rg)
+    If anchor.HasSpill Then
+        If anchor.SpillingToRange.Address = rg.Address Then
+            RangeRef = modMonteCarlo.McSpillReference(anchor, target)
+            Exit Function
+        End If
+    End If
+    RangeRef = rg.Address(External:=(rg.Worksheet.name <> target.Worksheet.name))
+End Function
+
+' "HSTACK(Y header, X headers)" when every column has a header above it, else "".
+Private Function YXNamesRef(ByVal yRange As Range, ByVal xRange As Range, ByVal target As Range) As String
+    If yRange.Row = 1 Or xRange.Row = 1 Then Exit Function
+    If Application.WorksheetFunction.CountA(yRange.rows(1).offset(-1, 0)) <> 1 Then Exit Function
+    If Application.WorksheetFunction.CountA(xRange.rows(1).offset(-1, 0)) <> xRange.Columns.count Then Exit Function
+    YXNamesRef = "HSTACK(" & RangeRef(yRange.rows(1).offset(-1, 0), target) & ", " & _
+                 RangeRef(xRange.rows(1).offset(-1, 0), target) & ")"
+End Function
+
+' The five regression items: Y, X, intercept, then each one's own options.
+Private Sub PickRegression(ByVal itemId As String)
+    Dim wb As Workbook
+    Dim yRange As Range, xRange As Range, target As Range
+    Dim opt1 As String, opt2 As String, opt3 As String, answer As String, sizeArg As String
+    Dim formulaText As String, title As String
+    Dim n As Long, k As Long, added As Long
+    Dim size As Variant
+    Dim fromVer As String, why As String
+
+    On Error GoTo Oops
+    If Not HaveWorkbook(wb) Then Exit Sub
+    title = Mid$(itemId, 5)
+    If Not PickYX(yRange, xRange) Then Exit Sub
+    n = yRange.rows.count
+    k = xRange.Columns.count
+
+    Select Case MsgBox("Include an intercept (constant) in the regression?" & vbCrLf & vbCrLf & _
+                       "Yes: the usual choice.   No: fit through the origin.", vbYesNoCancel + vbQuestion, DIALOG_TITLE)
+        Case vbCancel: Exit Sub
+        Case vbNo: opt1 = "FALSE": sizeArg = "NOINT"
+    End Select
+    Select Case itemId
+        Case "McX_Regress"
+            answer = AskText("Confidence level of the coefficient intervals, as alpha (0.05 = 95%)?", "0.05")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "0.05" Then opt2 = answer
+        Case "McX_Hetero"
+            Select Case MsgBox("Robust Breusch-Pagan (Koenker)?" & vbCrLf & vbCrLf & _
+                               "Yes: valid when the residuals are not normal (the usual choice).   " & _
+                               "No: the original version.", vbYesNoCancel + vbQuestion, DIALOG_TITLE)
+                Case vbCancel: Exit Sub
+                Case vbNo: opt2 = "FALSE"
+            End Select
+        Case "McX_BG"
+            answer = AskText("Highest lag order to test? (12 for monthly data checks a year)", "1")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "1" Then opt2 = answer
+            sizeArg = answer
+        Case "McX_RESET"
+            answer = AskText("Highest power of the fitted values? (3 = squares and cubes)", "3")
+            If Len(answer) = 0 Then Exit Sub
+            If answer <> "3" Then opt2 = answer
+    End Select
+
+    size = modMonteCarlo.McDiagSize(itemId, n, k, sizeArg)
+    Set target = AskTarget("Where should the " & LCase$(title) & " block go?" & vbCrLf & vbCrLf & _
+                           BlockSize(CLng(size(0)), CLng(size(1))))
+    If target Is Nothing Then Exit Sub
+    If Not TargetIsClear(target, CLng(size(0)), CLng(size(1))) Then Exit Sub
+
+    AppStateManager.FastModeOn
+    If Not modMonteCarlo.McEnsureFunctions(wb, Array(modMonteCarlo.McDiagFunction(itemId)), added, fromVer, why) Then
+        AppStateManager.FastModeOff
+        Warn "The Monte Carlo functions could not be added to this workbook." & vbCrLf & vbCrLf & why
+        Exit Sub
+    End If
+    formulaText = modMonteCarlo.McBuildDiag(itemId, RangeRef(yRange, target) & ", " & RangeRef(xRange, target), _
+                                            YXNamesRef(yRange, xRange, target), opt1, opt2, opt3)
+    modMonteCarlo.McWriteFormula target, formulaText
+    target.Worksheet.Calculate
+    AppStateManager.FastModeOff
+    If IsError(target.Value2) Then
+        Warn "The result came back as " & target.text & "." & vbCrLf & vbCrLf & _
+             "Usual causes: text or blanks in Y or X, too few rows for the lags or powers asked for, " & _
+             "or an X column that is an exact mix of the others. The formula has been left in " & _
+             target.Address(False, False) & "."
         Exit Sub
     End If
     MsgBox title & " written to " & target.Address(False, False) & "." & vbCrLf & vbCrLf & _
            formulaText & vbCrLf & vbCrLf & InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
+    Exit Sub
+
+Oops:
+    AppStateManager.FastModeOff
+    ShowError
+End Sub
+
+' --- bootstrap (v0.8) ---------------------------------------------------------
+
+' The three Insert Bootstrap buttons share this callback.
+Public Sub McPickBootstrap(control As IRibbonControl)
+    Select Case control.id
+        Case "McB_Dist": BootDistribution
+        Case "McB_CI": BootInterval
+        Case "McB_Regress": BootRegression
+    End Select
+End Sub
+
+' A selection, widened to the whole spilled result when it is part of one.
+Private Function PickRange(ByVal prompt As String) As Range
+    Dim rg As Range, anchor As Range, startAt As String
+    If TypeName(Selection) = "Range" Then startAt = Selection.Address(External:=False)
+    On Error Resume Next
+    Set rg = Application.InputBox(prompt:=prompt, title:=DIALOG_TITLE, Default:=startAt, Type:=8)
+    On Error GoTo 0
+    If rg Is Nothing Then Exit Function
+    Set anchor = modMonteCarlo.McSpillAnchor(rg)
+    If anchor.HasSpill And rg.Cells.count = 1 Then
+        Set PickRange = anchor.SpillingToRange
+    Else
+        Set PickRange = rg
+    End If
+End Function
+
+' Asks which statistic to bootstrap; returns its LAMBDA text ("" on Cancel or a
+' typo, already said) and a short label for titles.
+Private Function AskStatistic(ByRef label As String) As String
+    Dim answer As String
+    answer = AskText("Which statistic of each resample?" & vbCrLf & vbCrLf & _
+                     "mean, median, stdev, a percentile such as p5 or p95," & vbCrLf & _
+                     "return = last / first - 1 of the first column (a path's return - Benninga)," & vbCrLf & _
+                     "or any formula of s, the resampled data, e.g. AVERAGE(s) / STDEV.S(s)", "mean")
+    If Len(answer) = 0 Then Exit Function
+    AskStatistic = modMonteCarlo.McBootStatistic(answer, label)
+    If Len(AskStatistic) = 0 Then
+        Warn "Type mean, median, stdev, pNN (e.g. p95), return, or a formula of s such as MEDIAN(s)."
+    End If
+End Function
+
+Private Function AskWhole(ByVal prompt As String, ByVal defaultText As String, ByRef value As Long) As Boolean
+    Dim answer As String
+    answer = AskText(prompt, defaultText)
+    If Len(answer) = 0 Then Exit Function
+    If Not IsNumeric(answer) Then
+        Warn "Type a whole number."
+        Exit Function
+    End If
+    If CDbl(answer) < 1 Or CDbl(answer) <> Int(CDbl(answer)) Then
+        Warn "Type a whole number of 1 or more."
+        Exit Function
+    End If
+    value = CLng(answer)
+    AskWhole = True
+End Function
+
+' The bootstrap distribution of a statistic - one value per resample - and its
+' histogram beside it (the fx.RiskChartHist block and the outcome histogram).
+Private Sub BootDistribution()
+    Dim wb As Workbook, ws As Worksheet
+    Dim data As Range, target As Range, histCell As Range
+    Dim statText As String, label As String, answer As String, formulaText As String, histFormula As String
+    Dim blockText As String, replaceText As String, columnsText As String, ref As String
+    Dim trials As Long, b As Long, added As Long, histRows As Long
+    Dim fromVer As String, why As String
+
+    On Error GoTo Oops
+    If Not HaveWorkbook(wb) Then Exit Sub
+    Set data = PickRange("Select the DATA - rows are observations, one or more columns" & vbCrLf & _
+                         "(a table of history, or any cell of a spilled result).")
+    If data Is Nothing Then Exit Sub
+    If data.rows.count < 3 Then
+        Warn "Select at least three rows."
+        Exit Sub
+    End If
+    statText = AskStatistic(label)
+    If Len(statText) = 0 Then Exit Sub
+    If Not AskWhole("How many resamples (trials)?", "1000", trials) Then Exit Sub
+
+    answer = AskText("How should the rows be drawn?" & vbCrLf & vbCrLf & _
+                     "resample = rows with replacement (the classic bootstrap)" & vbCrLf & _
+                     "blocks = runs of consecutive rows, keeping short-range dependence in a time series" & vbCrLf & _
+                     "shuffle = every row once, in random order (Benninga) - only for statistics that " & _
+                     "depend on the ORDER, such as a path's return", IIf(LCase$(label) Like "return*", "shuffle", "resample"))
+    If Len(answer) = 0 Then Exit Sub
+    Select Case LCase$(answer)
+        Case "resample"
+        Case "blocks"
+            If Not AskWhole("Block length (rows)?", "5", b) Then Exit Sub
+            blockText = CStr(b)
+        Case "shuffle"
+            replaceText = "FALSE"
+            If data.Columns.count > 1 Then
+                Select Case MsgBox("Shuffle each column on its own, as Benninga does?" & vbCrLf & vbCrLf & _
+                                   "Yes: each column in its own order - breaks the links between them." & vbCrLf & _
+                                   "No: whole rows together - keeps them.", vbYesNoCancel + vbQuestion, DIALOG_TITLE)
+                    Case vbCancel: Exit Sub
+                    Case vbYes: columnsText = """Independent"""
+                End Select
+            End If
+        Case Else
+            Warn "Type resample, blocks or shuffle."
+            Exit Sub
+    End Select
+
+    histRows = modMonteCarlo.MC_CHART_HEAD_ROWS + modMonteCarlo.MC_CHART_BINS
+    Set target = AskTarget("Where should the bootstrap values go?" & vbCrLf & vbCrLf & _
+                           BlockSize(trials, 1) & " Its histogram data (" & histRows & " x " & _
+                           modMonteCarlo.MC_CHART_HIST_COLS & ") goes two columns to the right, the chart beyond it.")
+    If target Is Nothing Then Exit Sub
+    If Not TargetIsClear(target, trials, 1) Then Exit Sub
+    Set histCell = target.offset(0, 2)
+    If Not TargetIsClear(histCell, histRows, modMonteCarlo.MC_CHART_HIST_COLS) Then Exit Sub
+    Set ws = target.Worksheet
+
+    AppStateManager.FastModeOn
+    If Not modMonteCarlo.McEnsureFunctions(wb, Array("fx.RiskBootstrap", "fx.RiskChartHist"), added, fromVer, why) Then
+        AppStateManager.FastModeOff
+        Warn "The Monte Carlo functions could not be added to this workbook." & vbCrLf & vbCrLf & why
+        Exit Sub
+    End If
+    formulaText = "=" & Mid$(modMonteCarlo.McBuildBootstrap(RangeRef(data, target), statText, CStr(trials), _
+                                                          blockText, replaceText, columnsText), 2)
+    modMonteCarlo.McWriteFormula target, formulaText
+    ws.Calculate
+    If IsError(target.Value2) Then
+        AppStateManager.FastModeOff
+        Warn "The bootstrap came back as " & target.text & "." & vbCrLf & vbCrLf & _
+             "Check that the data are numbers and that the statistic works on them, e.g. try it on " & _
+             "the data itself. The formula has been left in " & target.Address(False, False) & "."
+        Exit Sub
+    End If
+    ref = target.Cells(1, 1).Address & "#"
+    histFormula = "=" & modMonteCarlo.McFunctionName("fx.RiskChartHist") & "(" & ref & ", , , , ""Bootstrap " & _
+                  Replace(label, """", """""") & """)"
+    modMonteCarlo.McWriteFormula histCell, histFormula
+    ws.Calculate
+    If Not IsError(histCell.Value2) Then
+        modMonteCarloCharts.McDrawOutcomeHistogram ws, histCell, modMonteCarlo.MC_CHART_MARKS, _
+            histCell.offset(0, modMonteCarlo.MC_CHART_HIST_COLS + 1).Left, histCell.top
+    End If
+    AppStateManager.FastModeOff
+
+    MsgBox "Bootstrap distribution of the " & label & " written to " & target.Address(False, False) & _
+           ", with its histogram." & vbCrLf & vbCrLf & formulaText & vbCrLf & vbCrLf & _
+           "Its 1% Value at Risk (for a return or P&L):" & vbCrLf & _
+           "   =" & modMonteCarlo.McFunctionName("fx.RiskVaR") & "(" & target.Address(False, False) & "#, 0.99)" & _
+           vbCrLf & vbCrLf & InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
+    Exit Sub
+
+Oops:
+    AppStateManager.FastModeOff
+    ShowError
+End Sub
+
+' A bootstrap confidence interval for a statistic: a 12 x 2 block.
+Private Sub BootInterval()
+    Dim wb As Workbook
+    Dim data As Range, target As Range
+    Dim statText As String, label As String, answer As String, formulaText As String
+    Dim levelText As String, methText As String, trialsText As String
+    Dim trials As Long, added As Long
+    Dim fromVer As String, why As String
+
+    On Error GoTo Oops
+    If Not HaveWorkbook(wb) Then Exit Sub
+    Set data = PickRange("Select the DATA - rows are observations, one or more columns.")
+    If data Is Nothing Then Exit Sub
+    If data.rows.count < 3 Then
+        Warn "Select at least three rows."
+        Exit Sub
+    End If
+    statText = AskStatistic(label)
+    If Len(statText) = 0 Then Exit Sub
+    answer = AskText("Confidence level?", "0.95")
+    If Len(answer) = 0 Then Exit Sub
+    If answer <> "0.95" Then levelText = answer
+    answer = AskText("Which interval?" & vbCrLf & vbCrLf & _
+                     "BCa = bias-corrected and accelerated (the most accurate; the usual choice)" & vbCrLf & _
+                     "Percentile = the percentiles of the bootstrap values" & vbCrLf & _
+                     "Basic = the percentiles reflected about the estimate", "BCa")
+    If Len(answer) = 0 Then Exit Sub
+    If UCase$(answer) <> "BCA" Then methText = """" & answer & """"
+    If Not AskWhole("How many resamples? (2000 or more for BCa far in the tails)", "1000", trials) Then Exit Sub
+    If trials <> 1000 Then trialsText = CStr(trials)
+
+    Set target = AskTarget("Where should the interval go?" & vbCrLf & vbCrLf & BlockSize(12, 2))
+    If target Is Nothing Then Exit Sub
+    If Not TargetIsClear(target, 12, 2) Then Exit Sub
+
+    AppStateManager.FastModeOn
+    If Not modMonteCarlo.McEnsureFunctions(wb, Array("fx.RiskBootstrapCI"), added, fromVer, why) Then
+        AppStateManager.FastModeOff
+        Warn "The Monte Carlo functions could not be added to this workbook." & vbCrLf & vbCrLf & why
+        Exit Sub
+    End If
+    formulaText = modMonteCarlo.McBuildFitCall("fx.RiskBootstrapCI", Array(RangeRef(data, target), statText, _
+                      levelText, methText, trialsText, "", "", "", """" & Replace(label, """", """""") & """"))
+    modMonteCarlo.McWriteFormula target, formulaText
+    target.Worksheet.Calculate
+    AppStateManager.FastModeOff
+    If IsError(target.Value2) Then
+        Warn "The interval came back as " & target.text & "." & vbCrLf & vbCrLf & _
+             "Check that the data are numbers and the statistic works on them. The formula has been " & _
+             "left in " & target.Address(False, False) & "."
+        Exit Sub
+    End If
+    MsgBox "Bootstrap interval for the " & label & " written to " & target.Address(False, False) & "." & _
+           vbCrLf & vbCrLf & formulaText & vbCrLf & vbCrLf & InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
+    Exit Sub
+
+Oops:
+    AppStateManager.FastModeOff
+    ShowError
+End Sub
+
+' Bootstrap standard errors and intervals for a regression's coefficients.
+Private Sub BootRegression()
+    Dim wb As Workbook
+    Dim yRange As Range, xRange As Range, target As Range
+    Dim answer As String, formulaText As String, methText As String, levelText As String, trialsText As String
+    Dim trials As Long, added As Long, nRows As Long
+    Dim fromVer As String, why As String
+
+    On Error GoTo Oops
+    If Not HaveWorkbook(wb) Then Exit Sub
+    If Not PickYX(yRange, xRange) Then Exit Sub
+    answer = AskText("Resample what?" & vbCrLf & vbCrLf & _
+                     "Pairs = whole rows (y, x) - robust when the spread changes with x (the usual choice)" & vbCrLf & _
+                     "Residuals = keep X, resample the residuals - when the linear model is right", "Pairs")
+    If Len(answer) = 0 Then Exit Sub
+    If UCase$(answer) <> "PAIRS" Then methText = """" & answer & """"
+    answer = AskText("Confidence level of the intervals?", "0.95")
+    If Len(answer) = 0 Then Exit Sub
+    If answer <> "0.95" Then levelText = answer
+    If Not AskWhole("How many resamples?", "1000", trials) Then Exit Sub
+    If trials <> 1000 Then trialsText = CStr(trials)
+
+    nRows = xRange.Columns.count + 3
+    Set target = AskTarget("Where should the bootstrap regression go?" & vbCrLf & vbCrLf & BlockSize(nRows, 5))
+    If target Is Nothing Then Exit Sub
+    If Not TargetIsClear(target, nRows, 5) Then Exit Sub
+
+    AppStateManager.FastModeOn
+    If Not modMonteCarlo.McEnsureFunctions(wb, Array("fx.RiskBootstrapRegress"), added, fromVer, why) Then
+        AppStateManager.FastModeOff
+        Warn "The Monte Carlo functions could not be added to this workbook." & vbCrLf & vbCrLf & why
+        Exit Sub
+    End If
+    formulaText = modMonteCarlo.McBuildFitCall("fx.RiskBootstrapRegress", _
+                      Array(RangeRef(yRange, target), RangeRef(xRange, target), methText, levelText, trialsText))
+    modMonteCarlo.McWriteFormula target, formulaText
+    target.Worksheet.Calculate
+    AppStateManager.FastModeOff
+    If IsError(target.Value2) Then
+        Warn "The result came back as " & target.text & "." & vbCrLf & vbCrLf & _
+             "Check Y and X for text or blanks. The formula has been left in " & target.Address(False, False) & "."
+        Exit Sub
+    End If
+    MsgBox "Bootstrap regression written to " & target.Address(False, False) & "." & vbCrLf & vbCrLf & _
+           formulaText & vbCrLf & vbCrLf & InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
+    Exit Sub
+
+Oops:
+    AppStateManager.FastModeOff
+    ShowError
+End Sub
+
+
+' --- portfolio (v0.8) ---------------------------------------------------------
+
+' The four Insert Portfolio buttons share this callback.
+Public Sub McPickPortfolio(control As IRibbonControl)
+    Dim wb As Workbook, ws As Worksheet
+    Dim returns As Range, market As Range, means As Range, cov As Range, weights As Range, target As Range
+    Dim answer As String, formulaText As String, namesRef As String, methText As String, shrinkText As String
+    Dim rfText As String, pointsText As String, marketRef As String
+    Dim k As Long, points As Long, added As Long
+    Dim size As Variant
+    Dim fromVer As String, why As String
+
+    On Error GoTo Oops
+    If Not HaveWorkbook(wb) Then Exit Sub
+    points = 50
+
+    If control.id = "McP_Cov" Then
+        Set returns = PickRange("Select the RETURNS - one asset per column, one period per row" & vbCrLf & _
+                                "(a header row above names the assets).")
+        If returns Is Nothing Then Exit Sub
+        k = returns.Columns.count
+        If k < 2 Or returns.rows.count < 3 Then
+            Warn "Select at least two assets (columns) and three periods (rows)."
+            Exit Sub
+        End If
+        answer = AskText("Which estimate? (Benninga, ch. 10)" & vbCrLf & vbCrLf & _
+                         "Sample = the sample covariance" & vbCrLf & _
+                         "SingleIndex = covariances through a market index (asks for the market returns)" & vbCrLf & _
+                         "ConstantCorr = one average correlation for every pair" & vbCrLf & _
+                         "Shrink = the sample pulled toward its diagonal", "Sample")
+        If Len(answer) = 0 Then Exit Sub
+        If UCase$(answer) <> "SAMPLE" Then methText = """" & answer & """"
+        If UCase$(answer) = "SINGLEINDEX" Then
+            Set market = PickRange("Select the MARKET returns - one column, the same rows as the assets.")
+            If market Is Nothing Then Exit Sub
+            If market.rows.count <> returns.rows.count Or market.Columns.count <> 1 Then
+                Warn "The market returns must be one column with the same rows as the assets."
+                Exit Sub
+            End If
+        ElseIf UCase$(answer) = "SHRINK" Then
+            shrinkText = AskText("Weight on the sample matrix, 0 to 1? (the rest goes to its diagonal)", "0.5")
+            If Len(shrinkText) = 0 Then Exit Sub
+            If shrinkText = "0.5" Then shrinkText = ""
+        End If
+    Else
+        If control.id = "McP_Mix" Then
+            Set weights = PickRange("Select the portfolio WEIGHTS - one per asset (a row or a column).")
+            If weights Is Nothing Then Exit Sub
+        End If
+        Set means = PickRange("Select the EXPECTED RETURNS - one per asset (a row or a column).")
+        If means Is Nothing Then Exit Sub
+        k = means.Cells.count
+        Set cov = PickRange("Select the " & k & " x " & k & " COVARIANCE matrix - the numbers only.")
+        If cov Is Nothing Then Exit Sub
+        If k < 2 Or cov.rows.count <> k Or cov.Columns.count <> k Then
+            Warn "The covariance matrix must be " & k & " x " & k & ", one row and column per asset."
+            Exit Sub
+        End If
+        If control.id = "McP_Mix" Then
+            If weights.Cells.count <> k Then
+                Warn "Select one weight per asset: " & k & " cells."
+                Exit Sub
+            End If
+        Else
+            rfText = AskText("Risk-free rate? (none = no tangency portfolio or capital market line)", "none")
+            If Len(rfText) = 0 Then Exit Sub
+            If LCase$(rfText) = "none" Then rfText = ""
+            If control.id = "McP_Frontier" Then
+                If Not AskWhole("Points along the frontier? (at least " & k + 4 & ")", "50", points) Then Exit Sub
+                If points < k + 4 Then
+                    Warn "Use at least " & k + 4 & " points: the assets and portfolios are listed beside them."
+                    Exit Sub
+                End If
+                If points <> 50 Then pointsText = CStr(points)
+            End If
+        End If
+    End If
+
+    size = modMonteCarlo.McPortSize(control.id, k, points)
+    Set target = AskTarget("Where should the result go?" & vbCrLf & vbCrLf & _
+                           BlockSize(CLng(size(0)), CLng(size(1))) & _
+                           IIf(control.id = "McP_Frontier", " The chart is placed to the right.", ""))
+    If target Is Nothing Then Exit Sub
+    If Not TargetIsClear(target, CLng(size(0)), CLng(size(1))) Then Exit Sub
+    Set ws = target.Worksheet
+
+    ' Asset names: a header row above a row or column of returns (or above the means
+    ' when they are a row), or the column to the left of means in a column.
+    Select Case control.id
+        Case "McP_Cov"
+            If returns.Row > 1 Then
+                If Application.WorksheetFunction.CountA(returns.rows(1).offset(-1, 0)) = k Then _
+                    namesRef = RangeRef(returns.rows(1).offset(-1, 0), target)
+            End If
+            If Not market Is Nothing Then marketRef = RangeRef(market, target)
+            formulaText = modMonteCarlo.McBuildFitCall("fx.RiskCovEstimate", _
+                              Array(RangeRef(returns, target), methText, marketRef, shrinkText, namesRef))
+        Case Else
+            If means.rows.count = 1 And means.Row > 1 Then
+                If Application.WorksheetFunction.CountA(means.offset(-1, 0)) = k Then namesRef = RangeRef(means.offset(-1, 0), target)
+            ElseIf means.Columns.count = 1 And means.Column > 1 Then
+                If Application.WorksheetFunction.CountA(means.offset(0, -1)) = k Then namesRef = RangeRef(means.offset(0, -1), target)
+            End If
+            Select Case control.id
+                Case "McP_Eff"
+                    formulaText = modMonteCarlo.McBuildFitCall("fx.RiskEfficientPortfolios", _
+                                      Array(RangeRef(means, target), RangeRef(cov, target), rfText, namesRef))
+                Case "McP_Frontier"
+                    formulaText = modMonteCarlo.McBuildFitCall("fx.RiskFrontier", _
+                                      Array(RangeRef(means, target), RangeRef(cov, target), rfText, pointsText, namesRef))
+                Case "McP_Mix"
+                    formulaText = modMonteCarlo.McBuildFitCall("fx.RiskPortfolio", _
+                                      Array(RangeRef(weights, target), RangeRef(means, target), RangeRef(cov, target)))
+            End Select
+    End Select
+
+    AppStateManager.FastModeOn
+    If Not modMonteCarlo.McEnsureFunctions(wb, Array(modMonteCarlo.McPortFunction(control.id)), added, fromVer, why) Then
+        AppStateManager.FastModeOff
+        Warn "The Monte Carlo functions could not be added to this workbook." & vbCrLf & vbCrLf & why
+        Exit Sub
+    End If
+    modMonteCarlo.McWriteFormula target, formulaText
+    ws.Calculate
+    If IsError(target.Value2) Then
+        AppStateManager.FastModeOff
+        Warn "The result came back as " & target.text & "." & vbCrLf & vbCrLf & _
+             "Usual causes: text or blanks in the inputs, or a covariance matrix that is not positive " & _
+             "definite (an asset that is an exact mix of others). The formula has been left in " & _
+             target.Address(False, False) & "."
+        Exit Sub
+    End If
+    If control.id = "McP_Frontier" Then
+        modMonteCarloCharts.McDrawFrontier ws, target, k, target.offset(0, 8).Left, target.top
+    End If
+    AppStateManager.FastModeOff
+    MsgBox "Written to " & target.Address(False, False) & "." & vbCrLf & vbCrLf & formulaText & vbCrLf & vbCrLf & _
+           InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
     Exit Sub
 
 Oops:
@@ -1189,45 +1871,88 @@ Private Sub InsertTSFit(ByVal entry As Variant)
         one = AskArgument(CStr(entry(0)), params(i), i + 1, UBound(params) + 1)
         If Len(one) = 0 Then Exit Sub
         If modMonteCarlo.McParamIsOptional(params(i)) And modMonteCarlo.McIsNone(one) Then one = ""
+        If modMonteCarlo.McParamIsText(params(i)) Then one = modMonteCarlo.McQuoteWord(one)
+        If modMonteCarlo.McParamIsBlock(params(i)) Then one = modMonteCarlo.McBlockArg(one)
         args(i) = one
     Next i
 
-    nRows = modMonteCarlo.McTSFitRows(entry, args)
-    If nRows > 0 Then
-        Set target = AskTarget("Where should the estimates go?" & vbCrLf & vbCrLf & _
-                               "A Parameter / Estimate block. " & BlockSize(nRows, 2))
+    ' v0.9: "EVAL" entries are sized by evaluating the formula, which needs the
+    ' functions in the workbook first; the others keep their own sizing rules.
+    Dim isEval As Boolean, nCols As Long, sz As Variant, hint As String
+    isEval = (CStr(entry(4)) = "EVAL")
+    If UBound(entry) >= 5 Then hint = CStr(entry(5))
+    formulaText = modMonteCarlo.McBuildFitCall(CStr(entry(1)), args)
+    If isEval Then
+        AppStateManager.FastModeOn
+        If Not modMonteCarlo.McEnsureFunctions(wb, Array(CStr(entry(1))), added, fromVer, why) Then
+            AppStateManager.FastModeOff
+            Warn "The Monte Carlo functions could not be added to this workbook, so " & _
+                 "the formula was not written." & vbCrLf & vbCrLf & why
+            Exit Sub
+        End If
+        AppStateManager.FastModeOff
+        sz = modMonteCarlo.McEvalSize(formulaText)
+        nRows = CLng(sz(0))
+        nCols = CLng(sz(1))
+        If nRows > 0 Then
+            Set target = AskTarget("Where should the result go?" & vbCrLf & vbCrLf & BlockSize(nRows, nCols))
+        Else
+            Set target = AskTarget("Where should the result go?" & vbCrLf & vbCrLf & _
+                                   "(Its size could not be worked out in advance - the inputs may not suit " & _
+                                   "the function. The formula is written anyway so you can inspect it.)")
+        End If
     Else
-        Set target = AskTarget("Where should the estimates go?" & vbCrLf & vbCrLf & _
-                               "A two-column Parameter / Estimate block.")
+        nRows = modMonteCarlo.McTSFitRows(entry, args)
+        Select Case CStr(entry(4))
+            Case "SFC": nCols = 4
+            Case "SBT": nCols = 6
+            Case Else: nCols = 2
+        End Select
+        If nRows > 0 Then
+            Set target = AskTarget("Where should the estimates go?" & vbCrLf & vbCrLf & _
+                                   IIf(nCols = 2, "A Parameter / Estimate block. ", "") & BlockSize(nRows, nCols))
+        Else
+            Set target = AskTarget("Where should the estimates go?" & vbCrLf & vbCrLf & _
+                                   "A two-column Parameter / Estimate block.")
+        End If
     End If
     If target Is Nothing Then Exit Sub
-    If Not TargetIsClear(target, nRows, 2) Then Exit Sub
+    If Not TargetIsClear(target, nRows, nCols) Then Exit Sub
 
     AppStateManager.FastModeOn
-    If Not modMonteCarlo.McEnsureFunctions(wb, Array(CStr(entry(1))), added, fromVer, why) Then
-        AppStateManager.FastModeOff
-        Warn "The Monte Carlo functions could not be added to this workbook, so " & _
-             "the formula was not written." & vbCrLf & vbCrLf & why
-        Exit Sub
+    If Not isEval Then                       ' EVAL entries installed theirs before sizing
+        If Not modMonteCarlo.McEnsureFunctions(wb, Array(CStr(entry(1))), added, fromVer, why) Then
+            AppStateManager.FastModeOff
+            Warn "The Monte Carlo functions could not be added to this workbook, so " & _
+                 "the formula was not written." & vbCrLf & vbCrLf & why
+            Exit Sub
+        End If
     End If
-    formulaText = modMonteCarlo.McBuildFitCall(CStr(entry(1)), args)
     modMonteCarlo.McWriteFormula target, formulaText
     target.Worksheet.Calculate
     AppStateManager.FastModeOff
 
     If IsError(target.Value2) Then
-        Warn "The estimates came back as " & target.text & "." & vbCrLf & vbCrLf & _
-             "Usual causes: too short a history, values of 0 or less where prices are " & _
-             "needed, or a series that does not behave like the model (a trending series " & _
-             "has no mean reversion to estimate). The formula has been left in " & _
-             target.Address(False, False) & " so you can inspect it."
+        If isEval Then
+            Warn "The result came back as " & target.text & "." & vbCrLf & vbCrLf & _
+                 "Usual causes: a range of the wrong shape (series must be columns of the same " & _
+                 "length), text where numbers are needed, too few rows for the lags asked for, or " & _
+                 "a Model block selected only in part. The formula has been left in " & _
+                 target.Address(False, False) & " so you can inspect it."
+        Else
+            Warn "The estimates came back as " & target.text & "." & vbCrLf & vbCrLf & _
+                 "Usual causes: too short a history, values of 0 or less where prices are " & _
+                 "needed, or a series that does not behave like the model (a trending series " & _
+                 "has no mean reversion to estimate). The formula has been left in " & _
+                 target.Address(False, False) & " so you can inspect it."
+        End If
         Exit Sub
     End If
+    If Len(hint) = 0 And Not isEval Then hint = "Point the matching simulator's arguments at these cells to " & _
+                                                "simulate from the fitted model."
     MsgBox CStr(entry(0)) & " written to " & target.Address(False, False) & "." & vbCrLf & vbCrLf & _
-           formulaText & vbCrLf & vbCrLf & _
-           "Point the matching simulator's arguments at these cells to simulate " & _
-           "from the fitted model." & vbCrLf & vbCrLf & InstallNote(added, fromVer), _
-           vbInformation, DIALOG_TITLE
+           formulaText & IIf(Len(hint) > 0, vbCrLf & vbCrLf & hint, "") & vbCrLf & vbCrLf & _
+           InstallNote(added, fromVer), vbInformation, DIALOG_TITLE
     Exit Sub
 
 Oops:

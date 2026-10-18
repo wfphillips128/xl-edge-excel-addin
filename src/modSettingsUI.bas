@@ -42,7 +42,12 @@ Public Sub LaunchSettings()
     Set f = Nothing
 
     If didSave Then
-        Application.StatusBar = "XL Edge settings saved."
+        ' Apply "Use the XL Edge Shortcuts?" straight away, so turning it on or off
+        ' does not wait for Excel to restart. CreateShortcuts reads the setting and
+        ' either registers the keys or hands them back to Excel.
+        modFinancial_Standards.CreateShortcuts
+        Application.StatusBar = "XL Edge settings saved. Keyboard shortcuts " & _
+            IIf(modFinancial_Standards.XLEdgeShortcutsActive(), "on.", "off (Excel's own keys).")
         ' OnTime resolves a bare procedure name against the ACTIVE workbook, not
         ' the add-in -- so from an .XLAM it fails to find the macro. Qualifying
         ' it with the add-in's own filename is what makes it resolve.
