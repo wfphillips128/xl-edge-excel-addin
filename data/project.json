@@ -1,0 +1,54 @@
+{
+ "project_name": "VBAProject",
+ "references": [
+  {
+   "name": "stdole",
+   "guid": "{00020430-0000-0000-C000-000000000046}",
+   "major": 2,
+   "minor": 0,
+   "builtin": false,
+   "path": "C:\\Windows\\System32\\stdole2.tlb"
+  },
+  {
+   "name": "Office",
+   "guid": "{2DF8D04C-5BFA-101B-BDE5-00AA0044DE52}",
+   "major": 2,
+   "minor": 8,
+   "builtin": false,
+   "path": "C:\\Program Files\\Common Files\\Microsoft Shared\\OFFICE16\\MSO.DLL"
+  },
+  {
+   "name": "MSForms",
+   "guid": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}",
+   "major": 2,
+   "minor": 0,
+   "builtin": false,
+   "path": "C:\\Windows\\system32\\FM20.DLL"
+  }
+ ],
+ "components": [
+  "AddInStorage",
+  "AppStateManager",
+  "Sheet1",
+  "Sheet2",
+  "ThisWorkbook",
+  "frmPanelChart",
+  "frmXLEdgeAbout",
+  "frmXLEdgeSettings",
+  "modAbout",
+  "modFinancial_Standards",
+  "modLambdaLib",
+  "modLambdaRibbon",
+  "modMonteCarlo",
+  "modMonteCarloCharts",
+  "modMonteCarloRibbon",
+  "modPanelBuilder",
+  "modPanelChart",
+  "modPanelFormulas",
+  "modPanelSpec",
+  "modPanelUI",
+  "modProductivity_Code",
+  "modSettingsUI",
+  "modXLEdgeHelpers"
+ ]
+}

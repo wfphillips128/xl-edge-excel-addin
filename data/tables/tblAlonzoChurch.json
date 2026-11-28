@@ -1,0 +1,103 @@
+{
+ "name": "tblAlonzoChurch",
+ "sheet": "shtReference",
+ "address": "$B$19:$D$24",
+ "show_totals": false,
+ "style": "TableStyleMedium2",
+ "headers": [
+  "Function",
+  "Formula",
+  "Description"
+ ],
+ "values": [
+  [
+   "fxSlicerSelection",
+   "=LAMBDA(connection,slicer, LET( itemsSelected, CUBESETCOUNT(CUBESET(connection, slicer)), CUBERANKEDMEMBER(connection,slicer, SEQUENCE(itemsSelected))) )",
+   "Returns the applied slicers for a set of CUBE formulas."
+  ],
+  [
+   "fxZOutlier",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(ABS((x - AVERAGE(data)) / STDEV.P(data)) > threshold, \"Outlier\", \"Normal\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZOutlierHigh",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(((x - AVERAGE(data)) / STDEV.P(data)) > threshold, \"High Outlier\", \"\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZOutlierLow",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(((x - AVERAGE(data)) / STDEV.P(data)) < -threshold, \"Low Outlier\", \"\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZScore",
+   "=LAMBDA(data, MAP(data, LAMBDA(x, (x - AVERAGE(data)) / STDEV.P(data))))",
+   "Z-Score calculation using the STDEV for full population."
+  ]
+ ],
+ "numberformats": [
+  "General",
+  "@",
+  "General"
+ ],
+ "column_widths": [
+  30.0,
+  60.0,
+  60.0
+ ],
+ "cell_numberformats": [
+  [
+   "General",
+   "@",
+   "General"
+  ],
+  [
+   "General",
+   "@",
+   "General"
+  ],
+  [
+   "General",
+   "@",
+   "General"
+  ],
+  [
+   "General",
+   "@",
+   "General"
+  ],
+  [
+   "General",
+   "@",
+   "General"
+  ]
+ ],
+ "formulas": [
+  [
+   "fxSlicerSelection",
+   "=LAMBDA(connection,slicer, LET( itemsSelected, CUBESETCOUNT(CUBESET(connection, slicer)), CUBERANKEDMEMBER(connection,slicer, SEQUENCE(itemsSelected))) )",
+   "Returns the applied slicers for a set of CUBE formulas."
+  ],
+  [
+   "fxZOutlier",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(ABS((x - AVERAGE(data)) / STDEV.P(data)) > threshold, \"Outlier\", \"Normal\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZOutlierHigh",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(((x - AVERAGE(data)) / STDEV.P(data)) > threshold, \"High Outlier\", \"\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZOutlierLow",
+   "=LAMBDA(data,threshold, MAP(data, LAMBDA(x, IF(((x - AVERAGE(data)) / STDEV.P(data)) < -threshold, \"Low Outlier\", \"\"))))",
+   "Outlier detection formula using the Z-Score method for full population."
+  ],
+  [
+   "fxZScore",
+   "=LAMBDA(data, MAP(data, LAMBDA(x, (x - AVERAGE(data)) / STDEV.P(data))))",
+   "Z-Score calculation using the STDEV for full population."
+  ]
+ ]
+}

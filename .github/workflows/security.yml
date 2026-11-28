@@ -1,0 +1,127 @@
+name: Security
+
+# Every push to main, every pull request, daily, and by hand. Any finding that is
+# not fixed or accepted in security/accepted-findings.json (with a signed reason)
+# fails its job, and "Security passed" fails with it.
+# Modelled on xlide_vbide's Security workflow (MIT, William Smith Edward).
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  vba-policy:
+    name: VBA scan policy (olevba)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.14'
+      - run: python -m pip install --require-hashes -r .github/requirements/scan.txt
+      - name: Policy checker unit tests
+        run: python -m unittest discover -s security -p '*_test.py'
+      - name: Scan the VBA source and judge it against the signed policy
+        # The built .xlam is made on a Windows PC with Excel, so CI judges the
+        # source entries; release files are judged in the Malware scan workflow.
+        run: |
+          mkdir -p security-results
+          python security/olevba_scan.py . security-results/olevba.json src
+          python security/check_policy.py security-results/olevba.json security/accepted-findings.json \
+            --under src/ --report security-results/vba-policy.md
+      - name: Leak guard (passes here - the private overlay never exists in CI)
+        run: python checks/leak_guard.py
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-vba
+          path: security-results/
+          if-no-files-found: error
+          retention-days: 30
+
+  semgrep:
+    name: Semgrep (Python tools, secrets)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the pinned Semgrep image
+        run: docker build --quiet --tag semgrep-pinned .github/security/semgrep
+      - name: Scan with security-audit, secrets and Python rules
+        run: |
+          mkdir -p security-results
+          docker run --rm --user "$(id -u):$(id -g)" --env HOME=/tmp --volume "$PWD:/src" --workdir /src semgrep-pinned \
+            semgrep scan --config p/security-audit --config p/secrets --config p/python \
+            --error --strict --disable-nosem --metrics off --disable-version-check \
+            --sarif-output security-results/semgrep.sarif .
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: security-semgrep
+          path: security-results/
+          if-no-files-found: error
+          retention-days: 30
+
+  dependencies:
+    name: Dependency audit (pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.14'
+      - run: python -m pip install --require-hashes -r .github/requirements/audit.txt
+      - name: Audit every locked requirements file (any advisory fails)
+        run: |
+          status=0
+          for req in .github/requirements/*.txt; do
+            echo "pip-audit: $req"
+            pip-audit --requirement "$req" --require-hashes --disable-pip --progress-spinner off || status=1
+          done
+          exit "$status"
+
+  zizmor:
+    name: Workflow audit (zizmor)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.14'
+      - run: python -m pip install --require-hashes -r .github/requirements/zizmor.txt
+      - run: zizmor --offline --config .github/zizmor.yml .github/workflows
+
+  security-passed:
+    name: Security passed
+    if: always()
+    needs: [vba-policy, semgrep, dependencies, zizmor]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Every security job passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do [ "$result" = success ] || exit 1; done

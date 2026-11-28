@@ -1,0 +1,157 @@
+{
+ "name": "tblConstants",
+ "sheet": "shtReference",
+ "address": "$D$3:$E$14",
+ "show_totals": false,
+ "style": "TableStyleMedium2",
+ "headers": [
+  "Constants",
+  "Value"
+ ],
+ "values": [
+  [
+   "PERIOD_END",
+   46265.0
+  ],
+  [
+   "ITD_START",
+   43466.0
+  ],
+  [
+   "FORMULABAR_HEIGHT_SM",
+   2.0
+  ],
+  [
+   "FORMULABAR_HEIGHT_LG",
+   15.0
+  ],
+  [
+   "HEADER_ROW_HEIGHT_SINGLE",
+   42.0
+  ],
+  [
+   "HEADER_ROW_HEIGHT_MULTI",
+   32.0
+  ],
+  [
+   "DEFAULT_ROW_HEIGHT",
+   15.0
+  ],
+  [
+   "DEFAULT_COLUMN_WIDTH",
+   15.0
+  ],
+  [
+   "myFooter",
+   "This report contains confidential information. Unauthorized disclosure or distribution is prohibited."
+  ],
+  [
+   "FOOTER_FONT_SIZE",
+   8.0
+  ],
+  [
+   "USE_XLEDGE_SHORTCUTS",
+   "Yes"
+  ]
+ ],
+ "numberformats": [
+  "General",
+  null
+ ],
+ "column_widths": [
+  60.0,
+  30.0
+ ],
+ "cell_numberformats": [
+  [
+   "General",
+   "m/d/yyyy"
+  ],
+  [
+   "General",
+   "m/d/yyyy"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ],
+  [
+   "General",
+   "General"
+  ]
+ ],
+ "formulas": [
+  [
+   "PERIOD_END",
+   "46265"
+  ],
+  [
+   "ITD_START",
+   "43466"
+  ],
+  [
+   "FORMULABAR_HEIGHT_SM",
+   "2"
+  ],
+  [
+   "FORMULABAR_HEIGHT_LG",
+   "15"
+  ],
+  [
+   "HEADER_ROW_HEIGHT_SINGLE",
+   "42"
+  ],
+  [
+   "HEADER_ROW_HEIGHT_MULTI",
+   "32"
+  ],
+  [
+   "DEFAULT_ROW_HEIGHT",
+   "15"
+  ],
+  [
+   "DEFAULT_COLUMN_WIDTH",
+   "15"
+  ],
+  [
+   "myFooter",
+   "This report contains confidential information. Unauthorized disclosure or distribution is prohibited."
+  ],
+  [
+   "FOOTER_FONT_SIZE",
+   "8"
+  ],
+  [
+   "USE_XLEDGE_SHORTCUTS",
+   "Yes"
+  ]
+ ]
+}

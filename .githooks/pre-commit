@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuse a commit that would put Company-edition material in this public repo.
+PY="/c/Users/wfphi/AppData/Local/Programs/Python/Python312/python.exe"
+[ -x "$PY" ] || PY=python
+exec "$PY" checks/leak_guard.py --staged

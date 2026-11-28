@@ -1,5 +1,11 @@
 # XL Edge
 
+[![Latest release](https://img.shields.io/github/v/release/wfphillips128/xl-edge-excel-addin)](https://github.com/wfphillips128/xl-edge-excel-addin/releases/latest)
+[![Security](https://github.com/wfphillips128/xl-edge-excel-addin/actions/workflows/security.yml/badge.svg?branch=main)](https://github.com/wfphillips128/xl-edge-excel-addin/actions/workflows/security.yml)
+[![Malware scan](https://github.com/wfphillips128/xl-edge-excel-addin/actions/workflows/malware-scan.yml/badge.svg?branch=main)](https://github.com/wfphillips128/xl-edge-excel-addin/actions/workflows/malware-scan.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/wfphillips128/xl-edge-excel-addin/badge)](https://scorecard.dev/viewer/?uri=github.com/wfphillips128/xl-edge-excel-addin)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 An Excel add-in that puts a **library of custom LAMBDA functions in the ribbon** —
 stored, searchable, described, and shareable — alongside a deep set of
 productivity macros built up over years of finance and reporting work.
@@ -30,8 +36,9 @@ Macro Data).
 ## Install
 
 1. **Download** the latest `XL Edge.xlam` from the
-   [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases) page
-   (or clone this repo — the current build sits at the root).
+   [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases) page.
+   Each release lists the file's SHA-256 so you can check the download (see
+   [Security](#security)).
 2. **Unblock it.** Excel blocks macros in any file downloaded from the internet.
    Right-click `XL Edge.xlam` → **Properties** → tick **Unblock** → **OK**.
    *Without this step the ribbon tab will not appear.* This is Windows security
@@ -410,18 +417,52 @@ workbook's Read me sheet gives its source.
 
 ## Source
 
-All 23 VBA components are exported to [`src/`](src/) so the code is browsable
-without opening Excel. The ribbon definition is in
-[`customUI/customUI14.xml`](customUI/customUI14.xml).
+**The source in this repository is what the add-in is built from.** Every
+release `.xlam` is built from it by a script, not assembled by hand:
 
-The **`.xlam` is the authoritative, runnable artifact** — the exported `.frm`
-files carry the form code-behind for reading, not the form layout, so `src/` is
-for review rather than a clean re-import. To work on the code, open the `.xlam`
-in Excel and use the VBA editor (Alt+F11).
+| Path | What it holds |
+|---|---|
+| [`src/modules`](src/modules), [`src/forms`](src/forms), [`src/objects`](src/objects) | All 23 VBA components (UTF-8 text; forms include their `.frx` designer data) |
+| [`src/ribbon`](src/ribbon) | The ribbon (`customUI14.xml`) and its 114 icons |
+| [`data`](data) | The settings, company list and LAMBDA library the add-in ships with |
+| [`tools/build.py`](tools/build.py) | Builds `XL Edge.xlam` in a private, hidden Excel: imports the code, builds the hidden sheets, compiles, adds the ribbon, and checks the result |
+| [`tools/release.py`](tools/release.py) | The release gates (see [Security](#security)) |
+| [`security`](security) | The scanners' accepted-findings policy and scripts |
 
-The macros were recently refactored by Claude Code using the author's
+To build it yourself you need Windows Excel with *Trust access to the VBA
+project object model* switched on, and Python 3.12 with `pywin32`:
+`python tools\build.py --edition main`.
+
+The macros were refactored by Claude Code using the author's
 `excel-macro-optimizer` skill, to apply modern coding standards for speed,
-reliability and maintainability.
+reliability and maintainability. The build and release process was set up by
+Claude Code in November 2026.
+
+---
+
+## Security
+
+Every change is scanned, and so is every release file. In summary:
+- **olevba and MacroRaptor:** the macro checks antivirus analysts use;
+- **ClamAV and YARA-X**, with the full YARA Forge rule set;
+- **Semgrep**, **pip-audit** and **zizmor**.
+
+Anything a scanner flags must be explained in
+[`security/accepted-findings.json`](security/accepted-findings.json), with a
+reason checked against the code, the reviewer who signed it off, and an expiry
+date.
+
+[SECURITY.md](SECURITY.md) covers:
+- what XL Edge can and cannot do on your PC;
+- every check and when it runs;
+- how to verify a download;
+- what these checks do **not** prove (XL Edge is not yet code-signed);
+- how to report a vulnerability privately.
+
+The security process is modelled on
+[xlide](https://github.com/WilliamSmithEdward/xlide_vbide) and Cloudflare's
+[security-audit skill](https://github.com/cloudflare/security-audit-skill), both
+MIT; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 

@@ -1,0 +1,49 @@
+{
+ "name": "tblCompany",
+ "sheet": "shtReference",
+ "address": "$B$3:$B$6",
+ "show_totals": false,
+ "style": "TableStyleMedium2",
+ "headers": [
+  "Company"
+ ],
+ "values": [
+  [
+   "Company1"
+  ],
+  [
+   "Company2"
+  ],
+  [
+   "Company3"
+  ]
+ ],
+ "numberformats": [
+  "General"
+ ],
+ "column_widths": [
+  30.0
+ ],
+ "cell_numberformats": [
+  [
+   "General"
+  ],
+  [
+   "General"
+  ],
+  [
+   "General"
+  ]
+ ],
+ "formulas": [
+  [
+   "Company1"
+  ],
+  [
+   "Company2"
+  ],
+  [
+   "Company3"
+  ]
+ ]
+}

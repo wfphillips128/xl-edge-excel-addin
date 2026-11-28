@@ -1,0 +1,3 @@
+# oletools: olevba + MacroRaptor for the VBA scan policy.
+# Compile: uv pip compile scan.in --universal --generate-hashes --python-version 3.12 -o scan.txt
+oletools==0.60.2

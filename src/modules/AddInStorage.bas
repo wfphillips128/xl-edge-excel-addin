@@ -34,7 +34,7 @@ Option Explicit
 '     writer rewrites the whole table instead of adding rows.
 '
 '  SETTINGS (tblConstants)
-'   * The values that used to be `Const` declarations in modWork_Code,
+'   * The values that used to be `Const` declarations in the edition modules,
 '     modFinancial_Standards and modProductivity_Code now live in tblConstants
 '     on the reference sheet, so an end user can change them from the settings
 '     form without opening the VBA editor.

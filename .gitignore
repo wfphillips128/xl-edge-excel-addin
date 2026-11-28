@@ -1,3 +1,9 @@
+# Built add-ins never live in the source tree: they are release files
+*.xlsm
+*.xlam
+dist/
+__pycache__/
+*.pyc
 # Excel lock / temp files
 ~$*
 *.tmp

@@ -1,0 +1,427 @@
+{
+ "accepted": [
+  {
+   "scanner": "mraptor",
+   "rule": "SUSPICIOUS:AWX",
+   "path": "built/XL Edge.xlam",
+   "sha256": "code:93eca002e3694ee9b0bca66cf502e6f153a71accad99bc102e598152a2ed3c79",
+   "reason": "MacroRaptor's whole-file verdict, which combines three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts and events). W: files can be written, but only when the user exports (SaveAs to a file the user picked; ADODB.Stream for UTF-8 text). X: set by CreateObject (see that entry) and by the plain words \"run\"/\"call\" inside messages. XL Edge has no Shell, no Declare (Windows API), no Kill, no SendKeys and no automatic download.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:VBA Stomping",
+   "path": "built/XL Edge.xlam",
+   "sha256": "code:93eca002e3694ee9b0bca66cf502e6f153a71accad99bc102e598152a2ed3c79",
+   "reason": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cboKind_Change",
+   "path": "src/forms/frmPanelChart.frm",
+   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdOK_Click",
+   "path": "src/forms/frmPanelChart.frm",
+   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Create",
+   "path": "src/forms/frmPanelChart.frm",
+   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
+   "reason": "Creates chart objects, form controls or sheets in the user's workbook while a tool the user started is running.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdClose_Click",
+   "path": "src/forms/frmXLEdgeAbout.frm",
+   "sha256": "acf860f1f676bc5d4e2bbf1856ab40e53f6641ef9c9784f30de14050d6cdbb7b",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:lstConstants_Click",
+   "path": "src/forms/frmXLEdgeSettings.frm",
+   "sha256": "75e8205d28596a5882d0b852f67d7b22d76b3b74255bca81a89f898e63b109f9",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/AddInStorage.bas",
+   "sha256": "63e58733160d4de0bdc8b910e1cb31fe1d5f1fe36f74287f6cc4d3c1806b7904",
+   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/AddInStorage.bas",
+   "sha256": "63e58733160d4de0bdc8b910e1cb31fe1d5f1fe36f74287f6cc4d3c1806b7904",
+   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:Auto_Open",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "modFinancial_Standards.Auto_Open only fires when the file is opened as an ordinary workbook (while developing in the .xlsm); it calls CreateShortcuts, the same as Workbook_Open.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "IOC:Application.VBE",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "modFinancial_Standards.OpenVBAEditor2 opens the VBA editor for the user from the Show VBA Editor button. It tries ExecuteMso \"VisualBasic\" first and only falls back to Application.VBE, which needs the user's own Trust Center permission.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "Chr() builds characters such as quotes and line breaks inside text and formulas.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "ChrW() builds Unicode characters (for example the Greek lambda used in LAMBDA names) inside text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modFinancial_Standards.bas",
+   "sha256": "8d8151438b0052a2eb18e59b22e8a1b0096e8240ba23e4251c22022995845013",
+   "reason": "False positive: the word appears inside messages and form text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ADODB.Stream",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "modLambdaLib writes the user's LAMBDA library to a UTF-8 .txt file when the user chooses Export LAMBDA library to text and picks a file name in the Save dialog (Application.GetSaveAsFilename). VBA's own Open/Print cannot write UTF-8.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:SaveToFile",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "Part of Export LAMBDA library to text: saves the stream to the file the user picked.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:User-Agent",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "modLambdaLib.HttpGetText sends User-Agent \"Excel-LAMBDA-Importer\" when downloading a Gist the user asked for.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:WriteText",
+   "path": "src/modules/modLambdaLib.bas",
+   "sha256": "199a69e3584b2e1906c7df9811b98fba88a5e3f50e4fbb13307c0f0534f21668",
+   "reason": "Part of Export LAMBDA library to text: puts the LAMBDA text into the UTF-8 stream before it is saved.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "IOC:https://gist.github.com/jonwittwer/13e1c25374ef9de7d708e43db9e0f442",
+   "path": "src/modules/modLambdaRibbon.bas",
+   "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
+   "reason": "A sample Gist URL shown to the user in modLambdaRibbon as an example import source (Vertex42's published LAMBDA library). Fetched only if the user enters it and presses Import from GitHub.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Call",
+   "path": "src/modules/modLambdaRibbon.bas",
+   "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
+   "reason": "False positive: the word appears inside a message (\"Call them with brackets - NAME()\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Environment",
+   "path": "src/modules/modLambdaRibbon.bas",
+   "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
+   "reason": "False positive: the word comes from the phrase \"Advanced Formula Environment\" (Excel's formula editor) in messages and comments. XL Edge does not call Environ.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modLambdaRibbon.bas",
+   "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
+   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "IOC:https://gist.github.com/wfphillips128/f91bff77212ab2c3d8f55a4f0a51b8b6",
+   "path": "src/modules/modMonteCarlo.bas",
+   "sha256": "3f51768c6ee1fb62947175f69cc955830f67db2af3e8576818422315fefd3d92",
+   "reason": "The public GitHub Gist that the Monte Carlo library is published to (modMonteCarlo). It is a reference URL; installs from the add-in's bundle do not use the network.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modMonteCarlo.bas",
+   "sha256": "3f51768c6ee1fb62947175f69cc955830f67db2af3e8576818422315fefd3d92",
+   "reason": "ChrW() builds Unicode characters (for example the Greek lambda used in LAMBDA names) inside text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modMonteCarlo.bas",
+   "sha256": "3f51768c6ee1fb62947175f69cc955830f67db2af3e8576818422315fefd3d92",
+   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:System",
+   "path": "src/modules/modMonteCarlo.bas",
+   "sha256": "3f51768c6ee1fb62947175f69cc955830f67db2af3e8576818422315fefd3d92",
+   "reason": "False positive: the word appears inside a Monte Carlo help string (\"System freq is cycles per period\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modMonteCarlo.bas",
+   "sha256": "3f51768c6ee1fb62947175f69cc955830f67db2af3e8576818422315fefd3d92",
+   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:OUTPUT",
+   "path": "src/modules/modMonteCarloRibbon.bas",
+   "sha256": "b06e150bb8c2cf8e2563f086edfebea654eac2dfd229dc27a3fdea854f2acb48",
+   "reason": "False positive: the word appears inside a Monte Carlo message (\"Select the OUTPUT's simulated values first\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modMonteCarloRibbon.bas",
+   "sha256": "b06e150bb8c2cf8e2563f086edfebea654eac2dfd229dc27a3fdea854f2acb48",
+   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:call",
+   "path": "src/modules/modMonteCarloRibbon.bas",
+   "sha256": "b06e150bb8c2cf8e2563f086edfebea654eac2dfd229dc27a3fdea854f2acb48",
+   "reason": "False positive: the word appears inside messages (\"call them with brackets\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:write",
+   "path": "src/modules/modMonteCarloRibbon.bas",
+   "sha256": "b06e150bb8c2cf8e2563f086edfebea654eac2dfd229dc27a3fdea854f2acb48",
+   "reason": "False positive: the word appears inside messages and labels.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/modules/modPanelFormulas.bas",
+   "sha256": "b58b2e8087466e3bf19e1f9e061d822ec563a9c9c7f96c1e15ecf5cee0a646b6",
+   "reason": "Chr() builds characters such as quotes and line breaks inside text and formulas.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modPanelSpec.bas",
+   "sha256": "9b6cfa00748c4812d24521a2bcaaa8fd0cd57f60150cdd6318d3169a3d390337",
+   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Create",
+   "path": "src/modules/modPanelUI.bas",
+   "sha256": "155f51510789621b3ab94394e350b3e3a48501464e1c0a652d6087b4a648aeb3",
+   "reason": "Creates chart objects, form controls or sheets in the user's workbook while a tool the user started is running.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modPanelUI.bas",
+   "sha256": "155f51510789621b3ab94394e350b3e3a48501464e1c0a652d6087b4a648aeb3",
+   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modProductivity_Code.bas",
+   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
+   "reason": "ChrW() builds Unicode characters (for example the Greek lambda used in LAMBDA names) inside text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modProductivity_Code.bas",
+   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
+   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Windows",
+   "path": "src/modules/modProductivity_Code.bas",
+   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
+   "reason": "False positive: ActiveWorkbook.Windows(1) (modProductivity_Code) refers to an Excel window object, not to Windows itself.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modSettingsUI.bas",
+   "sha256": "5106aeddb333eeac70a1b494b7955482943f94d397532da757a44e5b1b72bafc",
+   "reason": "False positive: the word appears inside messages and form text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "8485dbe0c517c62fffa45394c49428d988cf90510495dce84b305b811dae975a",
+   "reason": "Chr() builds characters such as quotes and line breaks inside text and formulas.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "8485dbe0c517c62fffa45394c49428d988cf90510495dce84b305b811dae975a",
+   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:Worksheet_Change",
+   "path": "src/objects/Sheet1.cls",
+   "sha256": "6628c23de48ba888e12994b8968d05b809d5d4842b7b2bd629aac68533dc2b89",
+   "reason": "The add-in's own hidden settings sheet (Sheet1) clears AddInStorage's cache when its tblConstants or tblCompany table is edited. It never acts on the user's workbooks.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:Workbook_BeforeClose",
+   "path": "src/objects/ThisWorkbook.cls",
+   "sha256": "6bef066d88278bf6d65fc18397fedb90a7a0c08e3db44840d3d03758971a1d51",
+   "reason": "ThisWorkbook.Workbook_BeforeClose calls DeleteShortcuts when Excel unloads the add-in, so Excel's keys are left as they were found.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:Workbook_Open",
+   "path": "src/objects/ThisWorkbook.cls",
+   "sha256": "6bef066d88278bf6d65fc18397fedb90a7a0c08e3db44840d3d03758971a1d51",
+   "reason": "ThisWorkbook.Workbook_Open runs when Excel loads the add-in. It does two things: switches on the add-in's application events (Set App = Application) and calls CreateShortcuts to register XL Edge's keyboard shortcuts. It opens no files, uses no network and runs no other program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-11-23"
+  }
+ ]
+}

@@ -1,8 +1,14 @@
-# VBA source is text; keep it CRLF (VBA's native line ending)
+# VBA source: keep Windows line endings exactly; tools/build.py converts to
+# Windows-1252 when it imports the code into Excel
 *.bas text eol=crlf
 *.cls text eol=crlf
 *.frm text eol=crlf
-*.xml text
+*.xml text eol=crlf
 # Binaries
-*.xlam binary
+*.frx binary
 *.png binary
+*.xlsx binary
+*.pdf binary
+# Shell scripts (the git hooks) must keep Unix line endings
+.githooks/* text eol=lf
+*.sh text eol=lf

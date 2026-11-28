@@ -1,0 +1,3 @@
+# zizmor audits the workflows in the Security workflow.
+# Nothing is turned off yet; each rule disabled here must say why.
+rules: {}

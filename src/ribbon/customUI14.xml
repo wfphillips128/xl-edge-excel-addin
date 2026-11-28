@@ -361,25 +361,7 @@
                     </splitButton>
                     </box>
                     </group>        
-<!--         
-                     <group id="CompanyGrp" label="Company Tools">
-                     <button id="C12Btn" label="Reset Slicers" size="large" imageMso="FormFieldReset" onAction="Reset_Slicers" screentip="Reset Timeline and Slicers" supertip="Tool resets the timeline and slicers to their default values." />
-                     <splitButton id="Print10" size="large">
-                        <button id="Print02" label="Print Reports" imageMso="PrintDataOnly" />
-                        <menu id="Print03">                                            
-                             <button id="Print31Btn" label="Print Triangle Reports" imageMso="PrintShapeSheet" onAction="PrintTriangleReports" screentip="Print Triangle Reports" supertip="Tool loops through and prints the Triangle reports." />
-                             <menuSeparator id="Sep81" />    
-                             <button id="Print32Btn" label="Print Trend Reports" imageMso="PrintShapeSheet" onAction="PrintTrendReports" screentip="Print Trend Reports" supertip="To0l loops through and prints the Book of Business trend reports." />
-                             <menuSeparator id="Sep82" />    
-                             <button id="Print33Btn" label="Print Charts" imageMso="ChartTypeComboInsertDialog" onAction="PrintMixSnapshotReports" screentip="Print Charts" supertip="Tool loops through and prints the Book of Business charts." />   
-                             <menuSeparator id="Sep83" />    
-                             <button id="Print34Btn" label="Print PI Scorecards" imageMso="PrintShapeSheet" onAction="PrintScorecardReports" screentip="Print PI Scorecards" supertip="Tool loops through and prints the PI Scorecard report and charts." /> 
-                             <menuSeparator id="Sep84" />  
-                             <button id="C31Btn" label="Select Printer" imageMso="ChangePrinter" onAction="Select_the_Printer" screentip="Select Printer" supertip="Tool allow user to select printer from list as some print tools assume PDF output as default." />      
-                        </menu>
-                    </splitButton>                  
-                 </group>
--->
+<!--EDITION-GROUPS-->
                      <group id="SettingsGrp" label="Settings">
                      <button id="S11Btn" label="XL Edge Settings" size="large" imageMso="ApplicationOptionsDialog" onAction="ShowSettingsDialog" screentip="XL Edge Settings" supertip="Edit the reporting period, default row heights and widths, footer text, and the company name list used by Insert Company Name." />
                      <button id="S12Btn" label="Reload Settings" size="normal" imageMso="Refresh" onAction="ReloadSettings" screentip="Reload Settings" supertip="Re-read settings from the add-in's reference sheet. Only needed if the sheet was edited by hand rather than through the settings form." />

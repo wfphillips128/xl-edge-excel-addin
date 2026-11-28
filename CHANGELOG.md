@@ -3,6 +3,15 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## Unreleased — the add-in is now built from this repository's source
+
+No change to what the add-in does. `tools/build.py` now builds `XL Edge.xlam` from
+the source in `src/` and `data/`, and the rebuilt 2.41 matched the released file part for
+part: code, ribbon, icons and every table cell. Every change and release is scanned
+(see [SECURITY.md](SECURITY.md)). The source moved from `src/*.bas` and `customUI/` into
+`src/modules`, `src/forms`, `src/objects` and `src/ribbon`. The `.xlam` is no longer
+kept at the repository root; download it from Releases.
+
 ## 2.41 — 2026-10-18 · Impulse response bands, a backtest fix, and two VAR guides
 
 **New: Insert Time Series → Multivariate - VAR and cointegration → Impulse
