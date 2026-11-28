@@ -25,7 +25,7 @@ The files in src\ are never modified. Nothing is installed: the output stays
 in dist\ until you choose to install it.
 """
 import argparse, hashlib, io, json, os, re, shutil, subprocess, sys, tempfile, threading, time, zipfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET        # hardened XML parser (pip install defusedxml)
 
 if not isinstance(sys.stdout, io.TextIOWrapper) or sys.stdout.encoding.lower() != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")

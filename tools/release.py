@@ -102,8 +102,9 @@ def main():
              "(new findings need a reason; PENDING entries need your sign-off)")
 
     gate(6, "the built add-in carries the shipping data only")
-    rc = subprocess.run([sys.executable, os.path.join(HERE, "data_check.py"), xlam, ed]).returncode
-    if rc:
+    sys.path.insert(0, HERE)
+    import data_check                                   # in-process: no subprocess with outside input
+    if data_check.main(xlam, ed):
         stop("the built add-in's tables differ from the shipping defaults in data\\")
 
     # ---- package

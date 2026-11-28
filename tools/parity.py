@@ -17,7 +17,7 @@ Exit code 0 only when nothing differs, apart from differences listed as
 intended at the end of the report.
 """
 import hashlib, io, json, os, re, subprocess, sys, tempfile
-import xml.etree.ElementTree as ET
+import defusedxml.ElementTree as ET        # hardened XML parser (pip install defusedxml)
 
 if not isinstance(sys.stdout, io.TextIOWrapper) or sys.stdout.encoding.lower() != "utf-8":
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
