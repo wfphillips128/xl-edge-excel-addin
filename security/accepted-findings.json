@@ -49,7 +49,7 @@
    "scanner": "olevba",
    "rule": "AutoExec:cmdScan_Click",
    "path": "src/forms/frmProblems.frm",
-   "sha256": "e7842610f9fe90f309b9ccb7c1b4f6a0e283abcf5a333f7bea455bf1df0484cd",
+   "sha256": "f2e14ceeb9b6daf1d1bf24d1d7ff2ac8b945ad4e9a35f7118479948013228097",
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -76,7 +76,7 @@
    "scanner": "olevba",
    "rule": "AutoExec:cmdInstall_Click",
    "path": "src/forms/frmXLEdgeUpdate.frm",
-   "sha256": "52568f42740a9619feb5adac807072617520298c5e32228b151a31e1ae6775ce",
+   "sha256": "1469c682b35de0ba8d8e2d992bf51d9933a80e72e6c7a66d9fe5e988655a2da5",
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -364,7 +364,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modProblems.bas",
-   "sha256": "5dd310f884b84378207cf76831544eed6b08104cbbdc3b202a422c03f7562f1f",
+   "sha256": "5e6fe909f7973147a12aade39028598b3f26710fefa28aa036c7d5b4862110ef",
    "reason": "Chr$() builds column letters (A, B, ... AA) for the cell addresses Formula Problems lists.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -373,7 +373,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modProblems.bas",
-   "sha256": "5dd310f884b84378207cf76831544eed6b08104cbbdc3b202a422c03f7562f1f",
+   "sha256": "5e6fe909f7973147a12aade39028598b3f26710fefa28aa036c7d5b4862110ef",
    "reason": "False positive: the word appears in the message \"Open a workbook first.\"",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -409,7 +409,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:MkDir",
    "path": "src/modules/modSettingsTransfer.bas",
-   "sha256": "c867a892bf5afb638e57f6ba901cb48987ee712fbf3540a899fcddc64ffa6407",
+   "sha256": "be26437809ed5b893ea3c4dda804002ccaaa1d27aee66438064fed84598465b7",
    "reason": "EnsureFolder creates XL Edge's own folder %APPDATA%\\XL Edge\\ (from Application.UserLibraryPath) before Export My Settings saves there.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -418,7 +418,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modSettingsTransfer.bas",
-   "sha256": "c867a892bf5afb638e57f6ba901cb48987ee712fbf3540a899fcddc64ffa6407",
+   "sha256": "be26437809ed5b893ea3c4dda804002ccaaa1d27aee66438064fed84598465b7",
    "reason": "Workbooks.Open of the settings export the user picked in Import My Settings: .xlsx only, read-only, links not updated, and with macros forced off (AutomationSecurity) while it is open.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -436,7 +436,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Binary",
    "path": "src/modules/modSha256.bas",
-   "sha256": "03676707aeda674656ba76b999d4f15c853e068c0a4d6c63ee5f24e537d306e9",
+   "sha256": "689f0570618945af4a96e3c9c9f8436c11a25bc41c5d6478d8b39eb6b2272676",
    "reason": "Open ... For Binary Access Read in Sha256File: reads a downloaded update to compute its SHA-256 before it is used.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -445,7 +445,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modSha256.bas",
-   "sha256": "03676707aeda674656ba76b999d4f15c853e068c0a4d6c63ee5f24e537d306e9",
+   "sha256": "689f0570618945af4a96e3c9c9f8436c11a25bc41c5d6478d8b39eb6b2272676",
    "reason": "Open ... For Binary Access Read in Sha256File (see Binary).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -454,7 +454,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Xor",
    "path": "src/modules/modSha256.bas",
-   "sha256": "03676707aeda674656ba76b999d4f15c853e068c0a4d6c63ee5f24e537d306e9",
+   "sha256": "689f0570618945af4a96e3c9c9f8436c11a25bc41c5d6478d8b39eb6b2272676",
    "reason": "Xor is part of the SHA-256 algorithm itself (FIPS 180-4 rotate/shift mixing), not obfuscation; the results are tested against Python's hashlib.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -463,7 +463,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "248e40596b5b8cc903532efef1e4204d10f4300fc652d372b226ba5af6f42d63",
+   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
    "reason": "modSupport.UI_CopySupportInfo creates htmlfile to put the support text on the clipboard (same technique as modProductivity_Code), when the user presses Copy Support Info.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -472,7 +472,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modSupport.bas",
-   "sha256": "248e40596b5b8cc903532efef1e4204d10f4300fc652d372b226ba5af6f42d63",
+   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
    "reason": "Uninstall XL Edge deletes XL Edge's own settings export file (%APPDATA%\\XL Edge\\XL Edge settings.xlsx) only when the user answers Yes to 'Also forget XL Edge's saved state'.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -481,7 +481,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:VBProject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "248e40596b5b8cc903532efef1e4204d10f4300fc652d372b226ba5af6f42d63",
+   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
    "reason": "Copy Support Info only READS ThisWorkbook.VBProject.Name to report whether 'Trust access to the VBA project object model' is on. Nothing in the project is changed.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -490,7 +490,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Windows",
    "path": "src/modules/modSupport.bas",
-   "sha256": "248e40596b5b8cc903532efef1e4204d10f4300fc652d372b226ba5af6f42d63",
+   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
    "reason": "False positive: the word is the label \"Windows: \" in the support text (Application.OperatingSystem).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -499,7 +499,7 @@
    "scanner": "olevba",
    "rule": "IOC:127.0.0.1",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "Only in TestHook_Begin, which accepts a local test feed (http://127.0.0.1:<port>/). It is inside a '#TEST-HOOKS block that tools/build.py removes from every release build (checked by the build and by tests/test_release_hardening.py).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -508,7 +508,7 @@
    "scanner": "olevba",
    "rule": "IOC:http://127.0.0.1",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "Only in TestHook_Begin (test builds only; removed from release builds). See IOC:127.0.0.1.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -517,7 +517,7 @@
    "scanner": "olevba",
    "rule": "IOC:https://github.com/",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "modUpdate builds the release feed and download addresses from https://github.com/ + this edition's repository (wfphillips128/xl-edge-excel-addin): the only place updates come from.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -526,7 +526,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Binary",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "Open ... For Binary in WriteBytes (saving the verified download) and vbBinaryCompare in AllowedDownload (an exact, case-sensitive comparison of the download address).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -535,7 +535,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:CopyFile",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "False positive: CopyFile:=False is the AddIns.Add argument that tells Excel NOT to copy the add-in file.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -544,7 +544,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "modUpdate creates WinHttp.WinHttpRequest.5.1 (NewRequest: reads the release manifest, and downloads an update only after the user clicks Install now) and Scripting.Dictionary (ParseManifest: holds the manifest's key=value lines).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -553,7 +553,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "KillQuietly deletes only files the updater itself made: a .partial download, a download whose SHA-256 did not match, a rolled-back install, and the old copy of XL Edge it replaced (re-checked at delete time: an .xlam of this edition in Excel's add-ins folder or XL Edge's own folder).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -562,7 +562,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "http.Open \"GET\" (NewRequest) for the release feed, and Open ... For Binary Access Write (WriteBytes) to save a downloaded update as a .partial file; the file is renamed into place only after its size and SHA-256 match the release.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -571,7 +571,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Put",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "Put #f writes the downloaded update's bytes into the .partial file (WriteBytes) after the user clicked Install now; it is deleted if its SHA-256 does not match.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -580,7 +580,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:User-Agent",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "modUpdate.NewRequest sends User-Agent \"XL-Edge-updater/<version>\" when reading the release feed or downloading an update the user asked for.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -589,7 +589,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:Write",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "'Access Write' in WriteBytes, which saves the downloaded update (see Put).",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -598,7 +598,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "f5aaae7f234f600a01d0604341e747942a8b543e297c26f0e942d5a139ae9f27",
+   "sha256": "4adf94e8a36856229718a1aa421b43761ee1fc49322c2b0c50adf195f647351b",
    "reason": "False positive: the word appears in messages (\"did not run its macros\", \"first ever run\", \"Last version run\").",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
@@ -607,7 +607,7 @@
    "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "09beda1068285b595f30dddc25eb71e1cc53a95ea7c93a881d1546bf62a46119",
+   "sha256": "c0158109f53484d54dade5edd246ad6c9eac6e8b73c6b38761f753ce93813bf1",
    "reason": "False positive: the word appears in the release-notes text shown in What's New.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
