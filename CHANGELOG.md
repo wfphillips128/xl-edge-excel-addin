@@ -3,7 +3,7 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
-## 2.43 · Ctrl-Shift-5 for date formats, and clean-up
+## 2.43 — 2026-11-29 · Ctrl-Shift-5 for date formats, and clean-up
 
 - **Ctrl-Shift-5** toggles date formats on the selection (Toggle Date Formats). It takes
   over Excel's Percent Style key while the XL Edge shortcuts are on.
