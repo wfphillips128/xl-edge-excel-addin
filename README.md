@@ -466,6 +466,16 @@ MIT; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ---
 
+## Feedback and contributing
+
+- **Bugs and ideas:** open an [issue](https://github.com/wfphillips128/xl-edge-excel-addin/issues).
+  Issues are public and searchable, so check there first.
+- **Security problems:** report privately, as [SECURITY.md](SECURITY.md) describes, not in an issue.
+- **Changes:** see [CONTRIBUTING.md](CONTRIBUTING.md) for the process, the coding rules and
+  how to run the tests.
+
+---
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Free to use, free to modify, no attribution

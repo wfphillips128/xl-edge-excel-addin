@@ -51,7 +51,7 @@ over to the new version and checks they arrived intact before saving.
 | **pip-audit** over the hash-locked tool requirements | every push and pull request, daily | any known advisory |
 | **zizmor** on the GitHub Actions workflows | every push and pull request, daily | any finding |
 | **Leak guard**: no private-edition material in this repository | every commit (pre-commit hook) and in CI | any private term |
-| **Build checks**: the add-in compiles, every ribbon button has its macro, 149 functional tests (`checks/run_all.py`) | every release build, on a PC with Excel | any failure |
+| **Build checks**: the add-in compiles, every ribbon button has its macro, the test suites in `tools/tests` (see [CONTRIBUTING.md](CONTRIBUTING.md)), and 146 further functional checks kept with the maintainer's working files | every release build, on a PC with Excel | any failure |
 | **Deep review** with Cloudflare's [security-audit](https://github.com/cloudflare/security-audit-skill) method | before minor and major releases | a confirmed finding blocks the release until fixed |
 
 Every GitHub Action is pinned to a full commit SHA, scanner images to digests, and Python
