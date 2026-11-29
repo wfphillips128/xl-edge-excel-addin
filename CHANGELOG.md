@@ -3,9 +3,23 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
-## Unreleased — the add-in is now built from this repository's source
+## 2.42 — 2026-11-28 · Updates that come to you, Formula Problems, and a security-checked release
 
-No change to what the add-in does. `tools/build.py` now builds `XL Edge.xlam` from
+- **Automatic update check** (once a day, can be switched off in Settings): **Install now**
+  downloads the new version, checks its size and SHA-256, loads it beside the old one, carries
+  over your settings, company list and LAMBDA library, and unloads the old version. No
+  restart is needed.
+- **Find Formula Problems** (Formula Tools): error values, inconsistent formulas, numbers
+  typed into formulas, links to other workbooks, and numbers stored as text.
+- **Updates & Support menu** (Settings group): Check for Updates, What's New, Export /
+  Import My Settings, Copy Support Info, and Uninstall XL Edge.
+- The Add-ins list shows the version, for example "XL Edge 2.42".
+- Security: worksheet formulas can no longer call XL Edge's settings or file functions, and
+  release builds contain no test code. See [SECURITY.md](SECURITY.md).
+- **Upgrading from 2.41:** install 2.42 by hand once, renamed to `XL Edge 2.42.xlam` (see
+  the release page). From then on, updates arrive by themselves.
+
+**The add-in is now built from this repository's source.** `tools/build.py` builds it from
 the source in `src/` and `data/`, and the rebuilt 2.41 matched the released file part for
 part: code, ribbon, icons and every table cell. Every change and release is scanned
 (see [SECURITY.md](SECURITY.md)). The source moved from `src/*.bas` and `customUI/` into
