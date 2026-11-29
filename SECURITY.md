@@ -17,14 +17,29 @@ permissions and acts on the workbook you have open. In plain terms, it:
 
 - **runs code when Excel loads it.** `Workbook_Open` switches on its events and registers
   its keyboard shortcuts. `Workbook_BeforeClose` removes the shortcuts again;
-- **reaches the network only when you ask it to.** Import from GitHub downloads a Gist you
-  name. The update check, from version 2.42, reads one small file from this repository's
-  releases, and you can turn it off in Settings;
-- **writes files only where you choose.** Exports go to the file you pick in the Save dialog;
-- **does not start other programs, call Windows APIs (`Declare`), delete files (`Kill`),
-  send keystrokes or download anything in the background.**
+- **reaches the network only for two things.**
+  - *Import from GitHub* downloads a Gist you name.
+  - *The update check* (from 2.42, Main edition only): at most once a day, a few seconds
+    after Excel starts, it reads one small file, `xledge-manifest.txt`, from this
+    repository's latest release. You can turn it off in Settings. A Company edition never
+    checks.
+- **downloads an update only when you click Install now.** The download address is built by
+  the add-in from this repository and the version number; the manifest cannot redirect it.
+  The file must match the manifest's size and SHA-256 exactly or it is deleted. It is saved
+  to Excel's own per-user add-ins folder and loaded with Excel's add-in mechanism. If its
+  macros do not run, the update is undone. No other program or script is started.
+- **writes files only where you choose**, plus its own update file in your add-ins folder.
+  Exports go to the file you pick in the Save dialog. Update state (last check, skipped
+  version) is kept in the per-user VBA settings area of the registry.
+- **does not start other programs, call Windows APIs (`Declare`), delete files other than
+  its own replaced add-in, send keystrokes, or download anything in the background.**
+- **gives a worksheet nothing.** Excel lets any workbook's formulas call a loaded add-in's
+  public functions. Every XL Edge function that reads its data, touches files or acts
+  returns nothing when called from a cell (tested with formulas like `=CompanyList()` and
+  `=SetConstant(...)`). Release builds contain no test hooks.
 
-Settings are stored inside the add-in file itself, on a hidden sheet.
+Settings are stored inside the add-in file itself, on a hidden sheet. An update carries them
+over to the new version and checks they arrived intact before saving.
 
 ## How the code is checked
 
@@ -89,7 +104,16 @@ Get-FileHash ".\XL Edge.xlam" -Algorithm SHA256
   Until signing is added, integrity rests on this repository's account security (2FA,
   protected tags, immutable releases) and on the published hashes.
 
-## Last deep review
+## Reviews
 
-Not yet run. It is scheduled before v2.42 ships, and the summary (date, confirmed and fixed
-counts) will appear here. Details of unfixed findings are never published.
+**2026-11-28: focused review of the 2.42 updater and settings transfer**, following
+Cloudflare's security-audit method, done by a reviewer that did not write the code.
+
+| Result | Count | Notes |
+|---|---|---|
+| Confirmed, fixed before release | 6 | Includes the most serious: a macro-free workbook could call the add-in's public functions (test hooks, settings readers) from a cell formula. The other five tightened the loopback-only test check, the old-file clean-up, version handling during takeover, and the malware-scan workflow's token |
+| Needing validation, resolved by a fix | 4 | Settings import opened with macros forced off and only `.xlsx` accepted; updates install only into Excel's per-user add-ins folder; release file naming |
+| Open | 1 | Release authenticity rests on this repository's account security, because the manifest's hash is published with the file it describes. This closes when releases are code-signed (see "What these checks do not prove") |
+
+Each fix has a test: `tools/tests/test_release_hardening.py`, `test_update.py`,
+`test_takeover.py`. Details of unfixed findings are never published.

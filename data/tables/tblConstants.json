@@ -1,7 +1,7 @@
 {
  "name": "tblConstants",
  "sheet": "shtReference",
- "address": "$D$3:$E$14",
+ "address": "$D$3:$E$15",
  "show_totals": false,
  "style": "TableStyleMedium2",
  "headers": [
@@ -52,6 +52,10 @@
   [
    "USE_XLEDGE_SHORTCUTS",
    "Yes"
+  ],
+  [
+   "CHECK_FOR_UPDATES",
+   "Yes"
   ]
  ],
  "numberformats": [
@@ -70,6 +74,10 @@
   [
    "General",
    "m/d/yyyy"
+  ],
+  [
+   "General",
+   "General"
   ],
   [
    "General",
@@ -151,6 +159,10 @@
   ],
   [
    "USE_XLEDGE_SHORTCUTS",
+   "Yes"
+  ],
+  [
+   "CHECK_FOR_UPDATES",
    "Yes"
   ]
  ]

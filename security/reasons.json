@@ -1,17 +1,14 @@
 {
- "_comment": "Why XL Edge contains each kind of code that malware scanners flag. Every reason was checked against the source on 2026-11-28 (file:line references are to src/). draft_policy.py copies these into accepted-findings.json with reviewer PENDING; a person must read and sign each one. A rule is matched exactly, or by a prefix ending in ':'.",
-
- "AutoExec:Workbook_Open": "ThisWorkbook.Workbook_Open runs when Excel loads the add-in. It does two things: switches on the add-in's application events (Set App = Application) and calls CreateShortcuts to register XL Edge's keyboard shortcuts. It opens no files, uses no network and runs no other program.",
+ "_comment": "Why XL Edge contains each kind of code that malware scanners flag. Every reason was checked against the source (2.41 on 2026-11-28; the 2.42 modules the same day). Keys: 'rule@file' for one file, a rule, or a prefix ending in ':' or '/'. draft_policy.py copies these into accepted-findings.json with reviewer PENDING; a person must read and sign each one.",
+ "AutoExec:Workbook_Open": "ThisWorkbook.Workbook_Open runs when Excel loads the add-in. It switches on the add-in's application events (Set App = Application), registers XL Edge's keyboard shortcuts (CreateShortcuts), and calls modUpdate.OnAddinOpen, which records the running version and - only when a person is using Excel - schedules the once-a-day update check (Main edition only; it can be switched off in Settings). It opens no files and runs no other program.",
  "AutoExec:Auto_Open": "modFinancial_Standards.Auto_Open only fires when the file is opened as an ordinary workbook (while developing in the .xlsm); it calls CreateShortcuts, the same as Workbook_Open.",
  "AutoExec:Workbook_BeforeClose": "ThisWorkbook.Workbook_BeforeClose calls DeleteShortcuts when Excel unloads the add-in, so Excel's keys are left as they were found.",
  "AutoExec:Worksheet_Change": "The add-in's own hidden settings sheet (Sheet1) clears AddInStorage's cache when its tblConstants or tblCompany table is edited. It never acts on the user's workbooks.",
  "AutoExec:": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
-
  "IOC:https://gist.github.com/wfphillips128/": "The public GitHub Gist that the Monte Carlo library is published to (modMonteCarlo). It is a reference URL; installs from the add-in's bundle do not use the network.",
  "IOC:https://gist.github.com/jonwittwer/": "A sample Gist URL shown to the user in modLambdaRibbon as an example import source (Vertex42's published LAMBDA library). Fetched only if the user enters it and presses Import from GitHub.",
  "IOC:https://www.vertex42.com/": "A documentation link inside a LAMBDA's description text. Never fetched.",
  "IOC:Application.VBE": "modFinancial_Standards.OpenVBAEditor2 opens the VBA editor for the user from the Show VBA Editor button. It tries ExecuteMso \"VisualBasic\" first and only falls back to Application.VBE, which needs the user's own Trust Center permission.",
-
  "Suspicious:CreateObject": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
  "Suspicious:ADODB.Stream": "modLambdaLib writes the user's LAMBDA library to a UTF-8 .txt file when the user chooses Export LAMBDA library to text and picks a file name in the Save dialog (Application.GetSaveAsFilename). VBA's own Open/Print cannot write UTF-8.",
  "Suspicious:SaveToFile": "Part of Export LAMBDA library to text: saves the stream to the file the user picked.",
@@ -40,6 +37,31 @@
  "Suspicious:command": "False positive: the word appears in text; the only command XL Edge runs is Excel's own ExecuteMso \"VisualBasic\" (open the VBA editor).",
  "Suspicious:lib": "False positive: the word appears as part of a name (the LAMBDA or Monte Carlo library). XL Edge declares no external DLLs.",
  "Suspicious:VBA Stomping": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
-
- "SUSPICIOUS:": "MacroRaptor's whole-file verdict, which combines three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts and events). W: files can be written, but only when the user exports (SaveAs to a file the user picked; ADODB.Stream for UTF-8 text). X: set by CreateObject (see that entry) and by the plain words \"run\"/\"call\" inside messages. XL Edge has no Shell, no Declare (Windows API), no Kill, no SendKeys and no automatic download."
+ "SUSPICIOUS:": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written only on an export the user asks for (SaveAs, ADODB.Stream), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, ADODB.Stream, vbscript.regexp, htmlfile) and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
+ "Suspicious:CreateObject@modUpdate.bas": "modUpdate creates WinHttp.WinHttpRequest.5.1 (NewRequest: reads the release manifest, and downloads an update only after the user clicks Install now) and Scripting.Dictionary (ParseManifest: holds the manifest's key=value lines).",
+ "Suspicious:CreateObject@modSupport.bas": "modSupport.UI_CopySupportInfo creates htmlfile to put the support text on the clipboard (same technique as modProductivity_Code), when the user presses Copy Support Info.",
+ "Suspicious:CreateObject@AddInStorage.bas": "AddInStorage creates Scripting.Dictionary only: an in-memory cache of the settings table (LoadCache) and a position index while rewriting the LAMBDA table.",
+ "Suspicious:Open@modUpdate.bas": "http.Open \"GET\" (NewRequest) for the release feed, and Open ... For Binary Access Write (WriteBytes) to save a downloaded update as a .partial file; the file is renamed into place only after its size and SHA-256 match the release.",
+ "Suspicious:Put@modUpdate.bas": "Put #f writes the downloaded update's bytes into the .partial file (WriteBytes) after the user clicked Install now; it is deleted if its SHA-256 does not match.",
+ "Suspicious:Write@modUpdate.bas": "'Access Write' in WriteBytes, which saves the downloaded update (see Put).",
+ "Suspicious:Binary@modUpdate.bas": "Open ... For Binary in WriteBytes (saving the verified download) and vbBinaryCompare in AllowedDownload (an exact, case-sensitive comparison of the download address).",
+ "Suspicious:Kill@modUpdate.bas": "KillQuietly deletes only files the updater itself made: a .partial download, a download whose SHA-256 did not match, a rolled-back install, and the old copy of XL Edge it replaced (re-checked at delete time: an .xlam of this edition in Excel's add-ins folder or XL Edge's own folder).",
+ "Suspicious:CopyFile@modUpdate.bas": "False positive: CopyFile:=False is the AddIns.Add argument that tells Excel NOT to copy the add-in file.",
+ "Suspicious:User-Agent@modUpdate.bas": "modUpdate.NewRequest sends User-Agent \"XL-Edge-updater/<version>\" when reading the release feed or downloading an update the user asked for.",
+ "Suspicious:run@modUpdate.bas": "False positive: the word appears in messages (\"did not run its macros\", \"first ever run\", \"Last version run\").",
+ "IOC:https://github.com/": "modUpdate builds the release feed and download addresses from https://github.com/ + this edition's repository (wfphillips128/xl-edge-excel-addin): the only place updates come from.",
+ "IOC:127.0.0.1": "Only in TestHook_Begin, which accepts a local test feed (http://127.0.0.1:<port>/). It is inside a '#TEST-HOOKS block that tools/build.py removes from every release build (checked by the build and by tests/test_release_hardening.py).",
+ "IOC:http://127.0.0.1": "Only in TestHook_Begin (test builds only; removed from release builds). See IOC:127.0.0.1.",
+ "Suspicious:Binary@modSha256.bas": "Open ... For Binary Access Read in Sha256File: reads a downloaded update to compute its SHA-256 before it is used.",
+ "Suspicious:Open@modSha256.bas": "Open ... For Binary Access Read in Sha256File (see Binary).",
+ "Suspicious:Xor@modSha256.bas": "Xor is part of the SHA-256 algorithm itself (FIPS 180-4 rotate/shift mixing), not obfuscation; the results are tested against Python's hashlib.",
+ "Suspicious:MkDir@modSettingsTransfer.bas": "EnsureFolder creates XL Edge's own folder %APPDATA%\\XL Edge\\ (from Application.UserLibraryPath) before Export My Settings saves there.",
+ "Suspicious:Open@modSettingsTransfer.bas": "Workbooks.Open of the settings export the user picked in Import My Settings: .xlsx only, read-only, links not updated, and with macros forced off (AutomationSecurity) while it is open.",
+ "Suspicious:Kill@modSupport.bas": "Uninstall XL Edge deletes XL Edge's own settings export file (%APPDATA%\\XL Edge\\XL Edge settings.xlsx) only when the user answers Yes to 'Also forget XL Edge's saved state'.",
+ "Suspicious:VBProject@modSupport.bas": "Copy Support Info only READS ThisWorkbook.VBProject.Name to report whether 'Trust access to the VBA project object model' is on. Nothing in the project is changed.",
+ "Suspicious:Windows@modSupport.bas": "False positive: the word is the label \"Windows: \" in the support text (Application.OperatingSystem).",
+ "Suspicious:Open@modProblems.bas": "False positive: the word appears in the message \"Open a workbook first.\"",
+ "Suspicious:Chr@modProblems.bas": "Chr$() builds column letters (A, B, ... AA) for the cell addresses Formula Problems lists.",
+ "Suspicious:open@modWhatsNew.bas": "False positive: the word appears in the release-notes text shown in What's New.",
+ "Suspicious:run@modXLEdgeHelpers.bas": "False positive: the word appears in a message (\"so it cannot run across several separate blocks\")."
 }

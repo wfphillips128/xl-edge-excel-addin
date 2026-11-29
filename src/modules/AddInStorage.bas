@@ -1,5 +1,9 @@
 Attribute VB_Name = "AddInStorage"
 Option Explicit
+' Option Private Module: hides this module's procedures from other workbooks' code and from
+' the Macros list. It does NOT stop a worksheet formula calling a Public Function (tested), so
+' functions that read data or act also check modXLEdgeHelpers.FromCell().
+Option Private Module
 
 ' ============================================================================
 '  AddInStorage
@@ -130,21 +134,25 @@ End Property
 
 ' The add-in's hidden reference sheet (lists + LAMBDA table live here).
 Public Function ReferenceSheet() As Worksheet
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set ReferenceSheet = ThisWorkbook.Worksheets(REFERENCE_SHEET)
 End Function
 
 ' The table of LAMBDA definitions.
 Public Function LambdaTable() As ListObject
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set LambdaTable = ReferenceSheet().ListObjects(LAMBDA_TABLE)
 End Function
 
 ' The user-customizable list of company / department names.
 Public Function CompanyTable() As ListObject
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set CompanyTable = ReferenceSheet().ListObjects(COMPANY_TABLE)
 End Function
 
 ' The user-customizable settings table.
 Public Function ConstantsTable() As ListObject
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set ConstantsTable = ReferenceSheet().ListObjects(CONSTANTS_TABLE)
 End Function
 
@@ -157,6 +165,7 @@ End Function
 ' Blank trailing cells are dropped. Returns a 0-length array if the table is
 ' empty -- callers should guard: If HasItems(arr) Then ...
 Public Function TableColumnList(ByVal lo As ListObject, ByVal colRef As Variant) As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     If lo.DataBodyRange Is Nothing Then
         TableColumnList = Array()                  ' no rows -> empty array
         Exit Function
@@ -203,6 +212,7 @@ End Function
 
 ' The company/department names, ready to loop. Replaces the hardcoded list.
 Public Function CompanyList() As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     CompanyList = TableColumnList(CompanyTable(), COMPANY_COLUMN)
 End Function
 
@@ -277,6 +287,7 @@ End Sub
 ' Raw cached value for a key, or Empty if absent/blank. Callers should prefer
 ' the typed readers below.
 Public Function ConstantValue(ByVal key As String) As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     If mCache Is Nothing Then LoadCache
     If mCache.Exists(key) Then
         If Len(Trim$(CStr(mCache(key)))) > 0 Then
@@ -296,6 +307,7 @@ End Function
 ' list without hardcoding the keys -- add a row to tblConstants and it shows up.
 ' Returns a 0-length array if storage is unavailable.
 Public Function ConstantKeys() As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo NoKeys
     ConstantKeys = TableColumnList(ConstantsTable(), CONST_KEY_COLUMN)
     Exit Function
@@ -308,6 +320,7 @@ End Function
 ' from raising a type-mismatch inside an unrelated macro.
 
 Public Function ConstDouble(ByVal key As String, ByVal fallback As Double) As Double
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim v As Variant
     v = ConstantValue(key)
     If IsEmpty(v) Then
@@ -320,6 +333,7 @@ Public Function ConstDouble(ByVal key As String, ByVal fallback As Double) As Do
 End Function
 
 Public Function ConstDate(ByVal key As String, ByVal fallback As Date) As Date
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim v As Variant
     v = ConstantValue(key)
     If IsEmpty(v) Then
@@ -358,10 +372,12 @@ Public Function ParseYesNo(ByVal v As Variant, ByVal fallback As Boolean) As Boo
 End Function
 
 Public Function ConstYesNo(ByVal key As String, ByVal fallback As Boolean) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     ConstYesNo = ParseYesNo(ConstantValue(key), fallback)
 End Function
 
 Public Function ConstString(ByVal key As String, ByVal fallback As String) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim v As Variant
     v = ConstantValue(key)
     If IsEmpty(v) Then
@@ -453,6 +469,7 @@ End Property
 ' the key isn't in the table -- the caller decides whether that's an error.
 ' Does NOT save; batch your writes then call SaveStorage once.
 Public Function SetConstant(ByVal key As String, ByVal newValue As Variant) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 
@@ -493,6 +510,7 @@ End Function
 ' ListRows.Add, for the reason given at SetCompanyList: Add shifts cells, and the
 ' tables below share columns. If the row below is not empty it refuses (LastError).
 Public Function EnsureConstant(ByVal key As String, ByVal value As Variant) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
     If HasConstantRow(key) Then
@@ -554,6 +572,7 @@ End Function
 ' Resize simply redeclares where the table starts and ends. No cell ever moves,
 ' so neighbouring tables -- beside it or below it -- are untouched.
 Public Function SetCompanyList(ByVal names As Variant) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 
@@ -677,6 +696,7 @@ End Function
 ' Every stored LAMBDA as Array(name, formula, description), in table order.
 ' Rows with a blank Function name are skipped. Never returns Nothing.
 Public Function LambdaAll() As Collection
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim out As New Collection
     Set LambdaAll = out
 
@@ -698,6 +718,7 @@ End Function
 ' Just the function names, 1-based. Returns a 0-length array if empty --
 ' guard with HasItems(), exactly like CompanyList().
 Public Function LambdaNames() As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo NoNames
     LambdaNames = TableColumnList(LambdaTable(), LAMBDA_NAME_COLUMN)
     Exit Function
@@ -707,12 +728,14 @@ End Function
 
 ' How many LAMBDAs are stored.
 Public Function LambdaCount() As Long
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     LambdaCount = LambdaAll().count
 End Function
 
 ' 1-based position of a function in LambdaAll(), or 0 if it isn't there.
 ' Case-insensitive: Excel defined names are, so the library must be too.
 Public Function LambdaRowIndex(ByVal name As String) As Long
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim all As Collection, i As Long
     Set all = LambdaAll()
     For i = 1 To all.count
@@ -725,6 +748,7 @@ End Function
 
 ' One entry as Array(name, formula, description), or Empty if not found.
 Public Function LambdaEntry(ByVal name As String) As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim all As Collection, i As Long
     Set all = LambdaAll()
     For i = 1 To all.count
@@ -737,16 +761,19 @@ End Function
 
 ' True if the library already holds a function by this name.
 Public Function LambdaExists(ByVal name As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     LambdaExists = Not IsEmpty(LambdaEntry(name))
 End Function
 
 Public Function LambdaFormula(ByVal name As String) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim e As Variant
     e = LambdaEntry(name)
     If Not IsEmpty(e) Then LambdaFormula = CStr(e(1))
 End Function
 
 Public Function LambdaDescription(ByVal name As String) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim e As Variant
     e = LambdaEntry(name)
     If Not IsEmpty(e) Then LambdaDescription = CStr(e(2))
@@ -760,6 +787,7 @@ End Function
 ' Replace the entire table with the supplied entries. The single choke point
 ' every other writer goes through.
 Public Function WriteLambdaBlock(ByVal entries As Collection) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 
@@ -890,6 +918,7 @@ End Function
 ' Add a function, or overwrite it if the name is already taken.
 Public Function UpsertLambda(ByVal name As String, ByVal formula As String, _
                              ByVal description As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim one As New Collection
     one.Add Array(name, formula, description)
 
@@ -905,6 +934,7 @@ End Function
 Public Function UpsertLambdas(ByVal entries As Collection, _
                               ByRef addedCount As Long, _
                               ByRef updatedCount As Long) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
     addedCount = 0
@@ -971,6 +1001,7 @@ End Function
 
 ' Remove one function. Returns False (with LastError set) if it isn't there.
 Public Function DeleteLambda(ByVal name As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 
@@ -1001,6 +1032,7 @@ End Function
 ' Change a function's name, keeping its formula and description.
 ' Refuses if the new name is already taken by a DIFFERENT function.
 Public Function RenameLambda(ByVal oldName As String, ByVal newName As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 
@@ -1039,6 +1071,7 @@ End Function
 
 ' Change a function's description, leaving name and formula alone.
 Public Function SetLambdaDescription(ByVal name As String, ByVal description As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     mLastError = ""
 

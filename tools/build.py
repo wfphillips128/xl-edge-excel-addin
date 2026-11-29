@@ -35,7 +35,9 @@ REPO = os.path.dirname(HERE)                                  # ...\xl-edge
 PROJECT = os.path.dirname(REPO)                               # ...\Project XL Edge
 SRC, DATA = os.path.join(REPO, "src"), os.path.join(REPO, "data")
 COMPANY = os.path.join(PROJECT, "company-edition")
-DIST = os.path.join(PROJECT, "dist")
+DIST = os.environ.get("XLEDGE_DIST") or os.path.join(PROJECT, "dist")   # XLEDGE_DIST: tests only
+TEST_VERSION = os.environ.get("XLEDGE_TEST_VERSION")                     # tests only: pretend to be this version
+TESTS = os.environ.get("XLEDGE_TESTS") == "1"                            # tests only: keep the '#TEST-HOOKS blocks
 MARKER = "<!--EDITION-GROUPS-->"
 UI_REL_TYPE = "http://schemas.microsoft.com/office/2007/relationships/ui/extensibility"
 
@@ -80,11 +82,34 @@ def code_files(cfg):
     return files
 
 
+def strip_test_hooks(text):
+    """Remove every block from a line starting '#TEST-HOOKS-BEGIN to one starting
+    '#TEST-HOOKS-END (inclusive). Release builds carry no test hooks at all, so
+    nothing - not even a worksheet formula - can switch the updater into test mode."""
+    out, skipping = [], False
+    for ln in text.split("\r\n"):
+        if ln.startswith("'#TEST-HOOKS-BEGIN"):
+            skipping = True
+            continue
+        if ln.startswith("'#TEST-HOOKS-END"):
+            if not skipping:
+                sys.exit("an '#TEST-HOOKS-END without a matching BEGIN")
+            skipping = False
+            continue
+        if not skipping:
+            out.append(ln)
+    if skipping:
+        sys.exit("an '#TEST-HOOKS-BEGIN without a matching END")
+    return "\r\n".join(out)
+
+
 def to_cp1252(src, dest):
     # newline="" keeps the file's own line endings; the VBE needs CRLF (a .frm
     # with bare LF imports its header as code), so normalise to CRLF here.
     text = open(src, encoding="utf-8", newline="").read()
     text = text.replace("\r\n", "\n").replace("\n", "\r\n")
+    if not TESTS:
+        text = strip_test_hooks(text)
     try:
         data = text.encode("cp1252")
     except UnicodeEncodeError as e:
@@ -99,9 +124,9 @@ def to_cp1252(src, dest):
 
 
 def document_body(path):
-    """Code of a ThisWorkbook / sheet export without its header and Attribute lines."""
+    """Code of a ThisWorkbook / sheet / form export without its header and Attribute lines."""
     lines = open(path, encoding="utf-8").read().splitlines()
-    out, in_header = [], lines[:1] == ["VERSION 1.0 CLASS"]
+    out, in_header = [], lines[:1] in (["VERSION 1.0 CLASS"], ["VERSION 5.00"])
     for ln in lines:
         if in_header:
             if ln.startswith("Attribute VB_Exposed"):
@@ -111,6 +136,33 @@ def document_body(path):
             continue
         out.append(ln)
     return "\r\n".join(out).strip("\r\n") + "\r\n"
+
+
+def source_version():
+    """XLEDGE_VERSION from src\\modules\\modAbout.bas."""
+    text = open(os.path.join(SRC, "modules", "modAbout.bas"), encoding="utf-8").read()
+    m = re.search(r'Public Const XLEDGE_VERSION As String = "([^"]+)"', text)
+    if not m:
+        sys.exit("modAbout.bas: XLEDGE_VERSION not found")
+    return m.group(1)
+
+
+def edition_module(path, cfg, tmp):
+    """modEdition.bas with THIS edition's constants. src holds Main's values; an
+    overlay edition gets its name, its update switch and its file stem written in."""
+    text = open(path, encoding="utf-8", newline="").read()
+    updates = "True" if cfg.get("updates") == "github" else "False"
+    for const, value in (("XLEDGE_EDITION", f'"{cfg["name"]}"'), ("UPDATES_ENABLED", updates),
+                         ("FILE_STEM", f'"{cfg["file_stem"]}"')):
+        text, n = re.subn(rf"(Public Const {const} As \w+ = ).*", lambda m: m.group(1) + value, text, count=1)
+        if n != 1:
+            sys.exit(f"modEdition.bas: constant {const} not found")
+    staged_utf8 = os.path.join(tmp, "modEdition.utf8.bas")
+    with open(staged_utf8, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+    staged = os.path.join(tmp, "modEdition.bas")
+    to_cp1252(staged_utf8, staged)
+    return staged
 
 
 def ribbon_xml(cfg):
@@ -251,9 +303,37 @@ def build_in_excel(cfg, files, tmp, out_xlsm, out_xlam):
                 if cm.CountOfLines:
                     cm.DeleteLines(1, cm.CountOfLines)
                 cm.AddFromString(document_body(path))
+            elif kind == "forms" and not os.path.exists(os.path.splitext(path)[0] + ".frx"):
+                # A form with no designer file (.frx): its controls are created in code
+                # when it opens, so create a blank UserForm and paste the code. (The VBE
+                # refuses to import a .frm without its .frx.)
+                name = os.path.splitext(os.path.basename(path))[0]
+                comp = vbp.VBComponents.Add(3)                  # vbext_ct_MSForm
+                comp.Name = name
+                m = re.search(r'^\s*Caption\s*=\s*"([^"]*)"', open(path, encoding="utf-8").read(), re.M)
+                if m:
+                    comp.Properties("Caption").Value = m.group(1)
+                staged = os.path.join(tmp, name + ".code.bas")
+                with open(staged, "w", encoding="utf-8", newline="") as fh:
+                    fh.write(document_body(path))
+                to_cp1252(staged, staged + ".1252")             # same 1252 check as every other file
+                cm = comp.CodeModule
+                if cm.CountOfLines:
+                    cm.DeleteLines(1, cm.CountOfLines)
+                cm.AddFromString(open(staged + ".1252", "rb").read().decode("cp1252"))
             else:
                 staged = os.path.join(tmp, os.path.basename(path))
-                to_cp1252(path, staged)
+                if kind == "modules" and os.path.basename(path).lower() == "modedition.bas":
+                    staged = edition_module(path, cfg, tmp)
+                elif TEST_VERSION and os.path.basename(path).lower() == "modabout.bas":
+                    text = open(path, encoding="utf-8", newline="").read()
+                    text = re.sub(r'(Public Const XLEDGE_VERSION As String = )"[^"]*"',
+                                  lambda m: m.group(1) + f'"{TEST_VERSION}"', text, count=1)
+                    with open(staged + ".utf8", "w", encoding="utf-8", newline="") as fh:
+                        fh.write(text)
+                    to_cp1252(staged + ".utf8", staged)
+                else:
+                    to_cp1252(path, staged)
                 comp = vbp.VBComponents.Import(staged)
                 if kind == "forms":
                     # The VBE inserts a blank line at the top of a form's code on every
@@ -263,7 +343,12 @@ def build_in_excel(cfg, files, tmp, out_xlsm, out_xlam):
                         cm.DeleteLines(1, 1)
 
         props = wb.BuiltinDocumentProperties
-        props("Title").Value = "XL Edge" if cfg["name"] == "Main" else f"XL Edge ({cfg['name']})"
+        # Excel's add-in list matches entries by TITLE: two files both titled
+        # "XL Edge" are treated as one add-in, so AddIns.Add hands back the old
+        # entry instead of adding the new file. A versioned title keeps each
+        # build distinct (and tells the user which version is ticked).
+        ver = TEST_VERSION or source_version()
+        props("Title").Value = (f"XL Edge {ver}" if cfg["name"] == "Main" else f"XL Edge ({cfg['name']}) {ver}")
         props("Author").Value = "W Phillips"
         props("Company").Value = "edgewisedata.com"
         props("Comments").Value = f"XL Edge {cfg['name']} edition. Built by tools\\build.py."
@@ -279,6 +364,8 @@ def build_in_excel(cfg, files, tmp, out_xlsm, out_xlam):
                                                               c.CodeModule.Lines(1, c.CodeModule.CountOfLines),
                                                               re.M | re.I)})
         result["names"] = [n.Name for n in wb.Names]
+        result["hooks"] = sorted({c.Name for c in vbp.VBComponents if c.CodeModule.CountOfLines
+                                  and "TestHook_" in c.CodeModule.Lines(1, c.CodeModule.CountOfLines)})
         wb.SaveAs(out_xlsm, FileFormat=52)                      # xlOpenXMLWorkbookMacroEnabled
         wb.IsAddin = True
         wb.SaveAs(out_xlam, FileFormat=55)                      # xlOpenXMLAddIn
@@ -342,6 +429,10 @@ def build(key):
     files = code_files(cfg)
     xml_text = ribbon_xml(cfg)
     ET.fromstring(xml_text.encode("utf-8"))                    # malformed XML stops here
+    ids = re.findall(r'\bid="([^"]+)"', xml_text)
+    dupes = sorted({i for i in ids if ids.count(i) > 1})
+    if dupes:                                                  # a duplicate id hides the whole tab, silently
+        sys.exit(f"ribbon: duplicate id(s) {dupes}")
 
     out_dir = os.path.join(DIST, key)
     os.makedirs(out_dir, exist_ok=True)
@@ -388,6 +479,10 @@ def build(key):
         else:
             check("no private-edition modules or ribbon groups in this build", not has_mods and not has_groups)
     check("no stray workbook names", not res["names"], res["names"][:5])
+    if TESTS:
+        print("  [NOTE] TEST BUILD: test hooks kept (XLEDGE_TESTS=1) - never release this file")
+    else:
+        check("no test hooks in a release build", not res["hooks"], res["hooks"])
     with zipfile.ZipFile(out_xlam) as z:
         imgs = [n for n in z.namelist() if n.startswith("customUI/images/")]
     check("ribbon icons embedded", len(imgs) == len(os.listdir(os.path.join(SRC, "ribbon", "images"))), len(imgs))

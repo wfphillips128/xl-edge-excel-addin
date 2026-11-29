@@ -238,7 +238,7 @@ Private Function KeyType(ByVal key As String) As eValType
             KeyType = vtDate
         Case "MYFOOTER"
             KeyType = vtText
-        Case "USE_XLEDGE_SHORTCUTS"
+        Case "USE_XLEDGE_SHORTCUTS", "CHECK_FOR_UPDATES"
             KeyType = vtYesNo
         Case Else
             KeyType = vtNumber
@@ -276,6 +276,16 @@ Private Function KeyHint(ByVal key As String) As String
             KeyHint = "Yes: XL Edge's Ctrl-Shift keys (1, 2, 3, 4, 6, 7 for the formatting " & _
                       "toggles; U formula bar; R and D fill right / down). No: Excel's own " & _
                       "shortcuts stay as they are. Takes effect as soon as you click Save."
+        Case "CHECK_FOR_UPDATES"
+            If modEdition.UPDATES_ENABLED Then
+                KeyHint = "Yes: once a day, a few seconds after Excel starts, XL Edge reads one small file " & _
+                          "from its GitHub releases page and tells you if a newer version is out. Nothing " & _
+                          "is installed without your OK. No: it never checks (Check for Updates on the " & _
+                          "ribbon still works)."
+            Else
+                KeyHint = "Not used by this edition: its updates are distributed by your administrator, " & _
+                          "so it never checks for them itself."
+            End If
         Case Else
             KeyHint = "(No description available for this setting.)"
     End Select
@@ -287,6 +297,8 @@ Private Function KeyLabel(ByVal key As String) As String
     Select Case UCase$(Trim$(key))
         Case "USE_XLEDGE_SHORTCUTS"
             KeyLabel = "Use the XL Edge Shortcuts?"
+        Case "CHECK_FOR_UPDATES"
+            KeyLabel = "Check for XL Edge updates?"
         Case Else
             KeyLabel = key
     End Select

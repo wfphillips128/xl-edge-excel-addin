@@ -177,3 +177,13 @@ Public Function CleanSpaces(ByVal s As String) As String
     If InStr(1, s, Chr$(160)) > 0 Then s = Replace(s, Chr$(160), " ")
     CleanSpaces = Application.WorksheetFunction.Trim(s)
 End Function
+
+' True when the running procedure was called from a worksheet cell (as a formula
+' function). Excel lets any workbook's formulas call a loaded add-in's Public
+' Functions, so functions that read XL Edge's data, touch files or act start with
+'     If modXLEdgeHelpers.FromCell() Then Exit Function
+' and give a formula nothing. (Option Private Module does NOT stop this - tested.)
+Public Function FromCell() As Boolean
+    On Error Resume Next
+    FromCell = (TypeName(Application.Caller) = "Range")
+End Function

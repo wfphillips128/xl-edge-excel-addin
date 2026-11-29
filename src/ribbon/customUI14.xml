@@ -58,7 +58,9 @@
                     </splitButton>
                     <splitButton id="Prod1" size="large">
                         <button id="Prod2" label="Formula Tools" imageMso="FormulaEvaluate" />
-                        <menu id="Prod3">  
+                        <menu id="Prod3">
+                             <button id="PFProbBtn" label="Find Formula Problems..." imageMso="FindDialog" onAction="ShowFormulaProblems" screentip="Find Formula Problems" supertip="List error values, inconsistent formulas, numbers typed into formulas, links to other workbooks and numbers stored as text - on this sheet or the whole workbook. Double-click a row to go to the cell." />
+                             <menuSeparator id="Sep30" />
                              <button id="P11Btn" label="Fill formulas to Right" imageMso="FillRight" onAction="FillRight" screentip="Fill to Right" supertip="Copies the selected formulas to the right into empty columns only, following the formulas in the row directly above or below. Stops at the first column that is occupied or has no formula to follow." />
                              <button id="P12Btn" label="Fill formula Down" imageMso="FillDown" onAction="FillDown" screentip="Fill Down" supertip="Fills the selected formulas down into blank rows only. Stops entirely at the first row that already holds anything, so nothing is overwritten." />  
                              <menuSeparator id="Sep31" />     
@@ -366,6 +368,16 @@
                      <button id="S11Btn" label="XL Edge Settings" size="large" imageMso="ApplicationOptionsDialog" onAction="ShowSettingsDialog" screentip="XL Edge Settings" supertip="Edit the reporting period, default row heights and widths, footer text, and the company name list used by Insert Company Name." />
                      <button id="S12Btn" label="Reload Settings" size="normal" imageMso="Refresh" onAction="ReloadSettings" screentip="Reload Settings" supertip="Re-read settings from the add-in's reference sheet. Only needed if the sheet was edited by hand rather than through the settings form." />
                      <button id="S13Btn" label="About XL Edge" size="normal" imageMso="Info" onAction="ShowAboutDialog" screentip="About XL Edge" supertip="Add-in name, version number, and the MIT license this add-in is distributed under."/>
+                     <menu id="S20Menu" label="Updates &amp; Support" size="large" imageMso="Help" screentip="Updates &amp; Support" supertip="Check for a newer XL Edge, see what is new, back up or restore your settings, copy support details, or uninstall.">
+                        <button id="S21Btn" label="Check for Updates" imageMso="Refresh" onAction="CheckForUpdatesNow" screentip="Check for Updates" supertip="Look for a newer XL Edge on its releases page now. Nothing is installed without your OK; the download is checked against its published SHA-256."/>
+                        <button id="S22Btn" label="What's New" imageMso="Info" onAction="ShowWhatsNewNow" screentip="What's New" supertip="The release notes for the version you are running."/>
+                        <menuSeparator id="S23Sep"/>
+                        <button id="S24Btn" label="Export My Settings..." imageMso="FileSaveAs" onAction="ExportMySettings" screentip="Export My Settings" supertip="Save your settings, company list and LAMBDA library to a workbook, to restore after installing XL Edge by hand or on another PC."/>
+                        <button id="S25Btn" label="Import My Settings..." imageMso="ImportHtmlDocument" onAction="ImportMySettings" screentip="Import My Settings" supertip="Replace this copy's settings, company list and LAMBDA library with ones you exported."/>
+                        <menuSeparator id="S26Sep"/>
+                        <button id="S27Btn" label="Copy Support Info" imageMso="Copy" onAction="CopySupportInfo" screentip="Copy Support Info" supertip="Versions, paths and switches (no workbook data), shown and copied to the clipboard for whoever is helping you."/>
+                        <button id="S28Btn" label="Uninstall XL Edge..." imageMso="Delete" onAction="UninstallXLEdge" screentip="Uninstall XL Edge" supertip="Give Excel its keyboard shortcuts back and unload XL Edge. Your workbooks are not changed."/>
+                     </menu>
                  </group>                         
             </tab>
         </tabs>

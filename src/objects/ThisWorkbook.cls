@@ -19,6 +19,7 @@ Attribute App.VB_VarHelpID = -1
 Private Sub Workbook_Open()
     Set App = Application
     modFinancial_Standards.CreateShortcuts
+    modUpdate.OnAddinOpen          ' update check, handover from an older copy, What's New
 End Sub
 
 ' Belt and braces: if the add-in is ticked on in the Add-ins dialog during a
@@ -26,6 +27,7 @@ End Sub
 Private Sub Workbook_AddinInstall()
     Set App = Application
     modFinancial_Standards.CreateShortcuts
+    modUpdate.OnAddinOpen
 End Sub
 
 ' Unticked in the Add-ins dialog. Excel keeps running, so the keys have to go

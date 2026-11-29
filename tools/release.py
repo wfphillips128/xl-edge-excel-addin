@@ -58,6 +58,56 @@ def version():
     return m.group(1)
 
 
+def write_whats_new(markdown):
+    """Regenerate WhatsNewText() in src\\modules\\modWhatsNew.bas from the release
+    notes, so the add-in's What's New and the GitHub release say the same words.
+    Returns True when the file changed."""
+    lines, headings = [], set()
+    for raw in markdown.replace("\r\n", "\n").split("\n"):
+        t = raw.rstrip()
+        if t.startswith("#"):
+            headings.add(len(lines))
+        t = re.sub(r"^#+\s*", "", t)                        # headings -> plain lines
+        t = re.sub(r"\*\*(.+?)\*\*", r"\1", t)              # bold
+        t = t.replace("`", "")
+        t = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", t)      # [text](link) -> text
+        t = re.sub(r"^(\s*)- ", r"\1* ", t)
+        lines.append(t)
+    # Re-join lines the .md file wraps at 90 characters: the dialog's text box
+    # wraps by itself, and hard breaks inside a sentence look ragged there.
+    joined, prev_heading = [], False
+    for k, t in enumerate(lines):
+        starts_item = bool(re.match(r"^\s*(\* |\d+\. )", t))
+        if joined and t.strip() and joined[-1].strip() and not prev_heading and not starts_item \
+                and k not in headings:
+            joined[-1] = joined[-1].rstrip() + " " + t.strip()
+        else:
+            joined.append(t)
+            prev_heading = k in headings
+    lines = joined
+    while lines and not lines[-1]:
+        lines.pop()
+    body = ['Public Function WhatsNewText() As String', '    Dim s As String']
+    for t in lines:
+        for k in range(0, max(len(t), 1), 180):              # VBA lines stay well under 1,023 characters
+            part = t[k:k + 180].replace('"', '""')
+            last = k + 180 >= len(t)
+            body.append(f'    s = s & "{part}"' + (' & vbCrLf' if last else ''))
+    body += ['    WhatsNewText = s', 'End Function']
+    path = os.path.join(REPO, "src", "modules", "modWhatsNew.bas")
+    text = open(path, encoding="utf-8", newline="").read()
+    nl = "\r\n" if "\r\n" in text else "\n"
+    start = text.index("' BEGIN GENERATED (tools\\release.py)")
+    end = text.index("' END GENERATED")
+    new = text[:start] + "' BEGIN GENERATED (tools\\release.py)" + nl + nl.join(body) + nl + text[end:]
+    if new == text:
+        return False
+    new.encode("cp1252")                                     # fail here, not in the build, on a bad character
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(new)
+    return True
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--edition", choices=["main", "company"], required=True)
@@ -78,6 +128,8 @@ def main():
         stop(f"no release notes: write releases\\v{ver}.md first")
     extra_notes = os.path.join(COMPANY, "releases", f"v{ver}.md") if ed == "company" else None
     print("  ok:", notes)
+    if write_whats_new(open(notes, encoding="utf-8").read()):
+        print("  modWhatsNew.bas regenerated from the release notes - commit it with the release")
 
     if ed == "main":
         gate(2, "leak guard")
@@ -92,7 +144,7 @@ def main():
         print("\n[4] functional checks SKIPPED (--skip-checks): this is a dry run, not a release")
     else:
         gate(4, "functional checks (checks\\run_all.py) on the built add-in")
-        env = dict(os.environ, XLEDGE_XLAM=xlam)
+        env = dict(os.environ, XLEDGE_XLAM=xlam, XLEDGE_BUILT="1")   # test the build as built
         if run([os.path.join(CHECKS, "run_all.py")], env=env, cwd=CHECKS):
             stop("functional checks failed - see checks\\out\\*.log")
 
@@ -108,21 +160,27 @@ def main():
         stop("the built add-in's tables differ from the shipping defaults in data\\")
 
     # ---- package
-    size, digest = os.path.getsize(xlam), sha256(xlam)
+    # The release file has no spaces in its name: GitHub renames an uploaded
+    # "XL Edge.xlam" to "XL.Edge.xlam", and the updater only accepts names made
+    # of letters, digits, dot, dash and underscore.
+    asset = os.path.join(out, f"XL-Edge-{ver}.xlam" if ed == "main" else f"XL-Edge-{ed.title()}-{ver}.xlam")
+    shutil.copyfile(xlam, asset)
+    size, digest = os.path.getsize(asset), sha256(asset)
     manifest = os.path.join(out, "xledge-manifest.txt")
     with open(manifest, "w", encoding="utf-8", newline="\n") as f:
-        f.write(f"edition={'Main' if ed == 'main' else 'Company'}\nversion={ver}\nfile={os.path.basename(xlam)}\n"
+        f.write(f"edition={'Main' if ed == 'main' else 'Company'}\nversion={ver}\nfile={os.path.basename(asset)}\n"
                 f"size={size}\nsha256={digest}\nbuilt={datetime.date.today().isoformat()}\n")
     rn = os.path.join(out, "RELEASE-NOTES.md")
     shutil.copyfile(notes, rn)
     if extra_notes and os.path.exists(extra_notes):
         with open(rn, "a", encoding="utf-8") as f:
             f.write("\n\n" + open(extra_notes, encoding="utf-8").read())
-    print(f"\nREADY: {xlam}\n  size {size:,} bytes  sha256 {digest}\n  {manifest}\n  {rn}")
+    print(f"\nREADY: {asset}\n  size {size:,} bytes  sha256 {digest}\n  {manifest}\n  {rn}")
 
     if a.create_draft:
         tag = f"v{ver}"
-        files = [xlam, manifest, os.path.join(out, "security-scan.md")]
+        # RELEASE-NOTES.md is read by the update dialog; the manifest by the update check.
+        files = [asset, manifest, rn, os.path.join(out, "security-scan.md")]
         r = subprocess.run(["gh", "release", "create", tag, "--draft", "--title", f"XL Edge {ver}",
                             "--notes-file", rn, *files], cwd=REPO)
         if r.returncode:

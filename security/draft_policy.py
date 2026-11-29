@@ -9,7 +9,7 @@ Draft accepted-findings entries for review. It never approves anything itself.
   reviewer "PENDING". check_policy.py fails until a person reads each reason and
   replaces PENDING with their name. That review is the point of the policy.
 
-reasons.json maps a rule, or a rule prefix ending in ":" or "/", to the reason text, e.g.
+reasons.json maps "rule@file" (one file), a rule, or a rule prefix ending in ":" or "/", to the reason, e.g.
   {"AutoExec:Workbook_Open": "Sets up the ribbon and shortcuts when the add-in loads.",
    "IOC:": "A documentation link or the add-in's own download source."}
 A finding with no matching reason gets "TODO: explain why this is needed".
@@ -19,7 +19,11 @@ import argparse, datetime, json, sys
 KEY = ("scanner", "rule", "path", "sha256")
 
 
-def reason_for(rule, reasons):
+def reason_for(rule, reasons, path=""):
+    # Most specific first: "rule@file" (a reason for one file), then the rule, then a prefix.
+    specific = f"{rule}@{path.split('/')[-1]}"
+    if specific in reasons:
+        return reasons[specific]
     if rule in reasons:
         return reasons[rule]
     prefixes = sorted((k for k in reasons if k.endswith((":", "/")) and rule.startswith(k)), key=len, reverse=True)
@@ -50,7 +54,7 @@ def main():
     for key, f in sorted(current.items()):
         if key not in have:
             added.append({"scanner": f["scanner"], "rule": f["rule"], "path": f["path"], "sha256": f["sha256"],
-                          "reason": reason_for(f["rule"], reasons), "reviewer": "PENDING", "expires": expires})
+                          "reason": reason_for(f["rule"], reasons, f["path"]), "reviewer": "PENDING", "expires": expires})
     policy["accepted"] = sorted(kept + added, key=lambda e: (e["path"], e["scanner"], e["rule"]))
     with open(a.policy, "w", encoding="utf-8") as fh:
         json.dump(policy, fh, indent=1, ensure_ascii=False)
