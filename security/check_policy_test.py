@@ -1,4 +1,4 @@
-"""Unit tests for check_policy.py:  python -m unittest check_policy_test (run from scripts\)"""
+"""Unit tests for check_policy.py:  python -m unittest check_policy_test (run from the security folder)"""
 import datetime, unittest
 from check_policy import judge
 
