@@ -3,6 +3,17 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.43 · Ctrl-Shift-5 for date formats, and clean-up
+
+- **Ctrl-Shift-5** toggles date formats on the selection (Toggle Date Formats). It takes
+  over Excel's Percent Style key while the XL Edge shortcuts are on.
+- The updater recognises its own file names written with hyphens (`XL-Edge-2.43.xlam`), so
+  an old copy installed under the download's name is removed after an update.
+- Worksheet formulas can no longer call the LAMBDA import and library functions, the Monte
+  Carlo library functions or XL Edge's confirmation boxes.
+- Release process: the malware scan covers all four release files, and the Company edition
+  gets its own install notes.
+
 ## 2.42 — 2026-11-28 · Updates that come to you, Formula Problems, and a security-checked release
 
 - **Automatic update check** (once a day, can be switched off in Settings): **Install now**

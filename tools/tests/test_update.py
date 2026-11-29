@@ -97,16 +97,16 @@ def manifest(version, file, size, sha, edition="Main"):
 def main(old_xlam, new_xlam):
     snap = snapshot()
     feed = tempfile.mkdtemp(prefix="xle-feed-")
-    newname = "XL-Edge-2.43.xlam"
-    os.makedirs(os.path.join(feed, "v2.43"))
-    shutil.copy2(new_xlam, os.path.join(feed, "v2.43", newname))
-    open(os.path.join(feed, "v2.43", "RELEASE-NOTES.md"), "w").write("Test notes for 2.43")
+    newname = "XL-Edge-2.44.xlam"
+    os.makedirs(os.path.join(feed, "v2.44"))
+    shutil.copy2(new_xlam, os.path.join(feed, "v2.44", newname))
+    open(os.path.join(feed, "v2.44", "RELEASE-NOTES.md"), "w").write("Test notes for 2.44")
     data = open(new_xlam, "rb").read()
     size, sha = len(data), hashlib.sha256(data).hexdigest()
-    good = manifest("2.43", newname, size, sha)
+    good = manifest("2.44", newname, size, sha)
     open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(good)
     srv, base = serve(feed)
-    new_wb = "XL Edge 2.43.xlam"
+    new_wb = "XL Edge 2.44.xlam"
     try:
         with VbaSession(workbook=old_xlam) as s:
             folder = os.path.dirname(s.wb.FullName)
@@ -122,43 +122,48 @@ def main(old_xlam, new_xlam):
             cmp = [r("CompareVersions", a, b) for a, b in
                    [("2.42", "2.41"), ("2.41", "2.42"), ("2.100", "2.42"), ("2.42", "2.42.0"), ("x", "2.42")]]
             check("versions compare part by part (2.100 > 2.42; junk is oldest)", cmp == [1, -1, 1, 0, -1], cmp)
-            stems = [r("FileStem", n) for n in ("XL Edge 2.42.xlam", "XL Edge.xlam", "XL Edge - Other.xlam")]
-            check("file stems", stems == ["XL Edge", "XL Edge", "XL Edge - Other"], stems)
+            stems = [r("FileStem", n) for n in ("XL Edge 2.42.xlam", "XL Edge.xlam", "XL Edge - Other.xlam",
+                                                 "XL-Edge-2.42.xlam", "XL-Edge-Company-2.42.xlam")]
+            check("file stems (hyphens count as spaces)",
+                  stems == ["XL Edge", "XL Edge", "XL Edge Other", "XL Edge", "XL Edge Company"], stems)
+            ours = [r("IsOurFileName", n) for n in ("XL Edge 2.42.xlam", "XL-Edge-2.42.xlam", "XL Edge.xlam",
+                                                     "XL-Edge-Company-2.42.xlam", "Other.xlam")]
+            check("this edition's own file names, hyphens or spaces", ours == [True, True, True, False, False], ours)
             allow = [r("AllowedDownload", u) for u in
-                     (base + "v2.43/" + newname, "http://127.0.0.1:1/v2.43/x.xlam", base + "v2.43/../x.xlam")]
+                     (base + "v2.44/" + newname, "http://127.0.0.1:1/v2.44/x.xlam", base + "v2.44/../x.xlam")]
             check("allow-list: feed path yes, other port no, '..' no", allow == [True, False, False], allow)
-            for label, text in [("wrong edition", manifest("2.43", newname, size, sha, edition="Other")),
-                                ("bad SHA-256", manifest("2.43", newname, size, "abc")),
-                                ("unsafe file name", manifest("2.43", r"..\evil.xlam", size, sha)),
-                                ("zero size", manifest("2.43", newname, 0, sha))]:
+            for label, text in [("wrong edition", manifest("2.44", newname, size, sha, edition="Other")),
+                                ("bad SHA-256", manifest("2.44", newname, size, "abc")),
+                                ("unsafe file name", manifest("2.44", r"..\evil.xlam", size, sha)),
+                                ("zero size", manifest("2.44", newname, 0, sha))]:
                 out = r("TestHook_Install", text)
                 check(f"manifest with {label} is refused", out.startswith("error:") and not os.path.exists(target), out)
 
             # ---------------- check
-            check("a newer release is offered", r("CheckForUpdate", False) == "newer 2.43")
-            open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(manifest("2.42", newname, size, sha))
+            check("a newer release is offered", r("CheckForUpdate", False) == "newer 2.44")
+            open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(manifest("2.43", newname, size, sha))
             same = r("CheckForUpdate", False)
             check("the same version is reported current", same == "current", same)
             open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(good)
 
             # ---------------- corrupt download
             wrong = hashlib.sha256(b"not the file").hexdigest()
-            out = r("TestHook_Install", manifest("2.43", newname, size, wrong))
+            out = r("TestHook_Install", manifest("2.44", newname, size, wrong))
             check("a download with the wrong SHA-256 is deleted", "SHA-256 does not match" in out
                   and not os.path.exists(target) and not os.path.exists(target + ".partial"), out)
 
             # ---------------- rollback: the loaded copy reports a different version
-            out = r("TestHook_Install", manifest("2.44", newname, size, sha).replace("v2.43", "v2.44"))
-            # the 2.44 path does not exist on the feed, so serve the file there too
+            out = r("TestHook_Install", manifest("2.45", newname, size, sha).replace("v2.44", "v2.45"))
+            # the 2.45 path does not exist on the feed, so serve the file there too
             if "HTTP 404" in out:
-                os.makedirs(os.path.join(feed, "v2.44"), exist_ok=True)
-                shutil.copy2(new_xlam, os.path.join(feed, "v2.44", newname))
-                out = r("TestHook_Install", manifest("2.44", newname, size, sha))
-            target44 = os.path.join(folder, "XL Edge 2.44.xlam")
+                os.makedirs(os.path.join(feed, "v2.45"), exist_ok=True)
+                shutil.copy2(new_xlam, os.path.join(feed, "v2.45", newname))
+                out = r("TestHook_Install", manifest("2.45", newname, size, sha))
+            target44 = os.path.join(folder, "XL Edge 2.45.xlam")
             check("rollback: a copy that does not confirm is unloaded and deleted",
                   "did not run its macros" in out and not os.path.exists(target44), out)
-            # That scenario left an add-in list entry titled "XL Edge 2.43" pointing at the
-            # deleted 2.44 file. The code refuses to reuse it (next check); then put the
+            # That scenario left an add-in list entry titled "XL Edge 2.44" pointing at the
+            # deleted 2.45 file. The code refuses to reuse it (next check); then put the
             # registry back so the takeover scenario starts clean.
             out = r("TestHook_Install", good)
             check("an add-in list entry for another file with the same title is refused",

@@ -513,6 +513,7 @@ End Sub
 ' ============================================================================
 
 Public Function RunPanelSelfCheck() As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     PanelSetPlotExtent PANEL_PLOT_W, PANEL_PLOT_H
     RunPanelSelfCheck = PanelSelfCheck()
 End Function

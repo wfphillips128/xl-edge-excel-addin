@@ -18,8 +18,16 @@ from vbatest import VbaSession                    # noqa: E402
 from test_update import snapshot, restore         # noqa: E402
 
 PROJECT = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-OLD_MAIN = os.path.join(PROJECT, "XL Edge.xlam")
-OLD_CO = os.path.join(PROJECT, "XL Edge - Company.xlam")
+def old_copy(name):
+    """The 10/18 hand-built 2.41 file: in the project folder, or moved to its archive folder."""
+    for folder in (PROJECT, os.path.join(PROJECT, "Archieve"), os.path.join(PROJECT, "archive")):
+        if os.path.exists(os.path.join(folder, name)):
+            return os.path.join(folder, name)
+    sys.exit(f"cannot find the hand-built 2.41 {name!r} in the project folder or its archive")
+
+
+OLD_MAIN = old_copy("XL Edge.xlam")
+OLD_CO = old_copy("XL Edge - Company.xlam")
 TEST_DIST = os.environ.get("XLEDGE_TEST_DIST") or os.path.join(PROJECT, "dist-test")   # builds made with XLEDGE_TESTS=1
 NEW_MAIN = os.path.join(TEST_DIST, "main", "XL Edge.xlam")
 NEW_CO = os.path.join(TEST_DIST, "company", "XL Edge - Company.xlam")

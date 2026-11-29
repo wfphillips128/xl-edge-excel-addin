@@ -36,8 +36,8 @@ def main():
     ok = all([
         step("release build, both editions", [build]),
         step("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
-        step("test build pretending to be 2.43 (updater)", [build, "--edition", "main"],
-             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.43"}),
+        step("test build pretending to be 2.44 (updater)", [build, "--edition", "main"],
+             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.44"}),
     ])
     if not ok:
         print("builds failed - tests not run")

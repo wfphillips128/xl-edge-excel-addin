@@ -379,9 +379,9 @@ A settings form and an About dialog. Constants (footer text, default row
 heights and column widths, formula-bar sizes) live in the settings store, so the
 defaults are yours to change without touching code.
 
-**Keyboard shortcuts.** XL Edge registers nine Ctrl-Shift shortcuts:
+**Keyboard shortcuts.** XL Edge registers ten Ctrl-Shift shortcuts:
 **1** number formats, **2** number scale, **3** font size, **4** fonts,
-**6** font colours, **7** fill colours, **R** fill right, **D** fill down and
+**5** date formats, **6** font colours, **7** fill colours, **R** fill right, **D** fill down and
 **U** expand/collapse the formula bar. **Use the XL Edge Shortcuts?** in
 Settings turns them off and gives Excel its own keys back; the change applies
 on Save, with no restart.

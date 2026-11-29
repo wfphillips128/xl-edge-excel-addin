@@ -53,6 +53,7 @@ Public Sub CreateShortcuts()
     Application.OnKey "+^2", QualifiedMacro("ToggleNumberScale2")     'Ctrl-Shift-2
     Application.OnKey "+^3", QualifiedMacro("ToggleFontSize2")        'Ctrl-Shift-3
     Application.OnKey "+^4", QualifiedMacro("ToggleFonts2")           'Ctrl-Shift-4
+    Application.OnKey "+^5", QualifiedMacro("ToggleDateFormats2")     'Ctrl-Shift-5
     Application.OnKey "+^6", QualifiedMacro("ToggleFontColors2")      'Ctrl-Shift-6
     Application.OnKey "+^7", QualifiedMacro("ToggleFillColors2")      'Ctrl-Shift-7
     Application.OnKey "+^R", QualifiedMacro("FillRight2")             'Ctrl-Shift-R
@@ -89,6 +90,7 @@ Public Sub DeleteShortcuts()
     Application.OnKey "+^2"
     Application.OnKey "+^3"
     Application.OnKey "+^4"
+    Application.OnKey "+^5"
     Application.OnKey "+^6"
     Application.OnKey "+^7"
     Application.OnKey "+^R"
@@ -396,6 +398,13 @@ Sub ToggleNumberScale2()
 End Sub
 
 Sub ToggleDateFormats(control As IRibbonControl)
+    ToggleDateFormats2
+End Sub
+
+' v2.43: split out so Ctrl-Shift-5 can call it (OnKey cannot pass the ribbon's
+' control argument). Ctrl-Shift-5 is Excel's own Percent Style key, which XL Edge
+' takes over while its shortcuts are on, as it does for 1-4, 6 and 7.
+Sub ToggleDateFormats2()
 
     With Selection
     Select Case Selection.NumberFormat

@@ -1109,6 +1109,7 @@ End Sub
 ' bundle can never drift from the VBA it ships with. Does not save.
 Public Function McLoadBundleFromFile(ByVal path As String, ByRef count As Long, _
                                      ByRef why As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim entries As Collection, e As Variant, ws As Worksheet
     Dim data() As Variant, i As Long, ver As String, wasAddin As Boolean
 
@@ -1199,6 +1200,7 @@ End Function
 ' (tblAlonzoChurch), where earlier builds kept them. Through AddInStorage's own
 ' writer, so the neighbouring tables are never at risk. Does not save.
 Public Function McRemoveFromLambdaLibrary(ByRef removed As Long, ByRef why As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim all As Collection, keep As New Collection, e As Variant, nm As String
     removed = 0
     why = ""

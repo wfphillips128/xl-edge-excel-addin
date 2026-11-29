@@ -35,45 +35,19 @@ End Sub
 ' BEGIN GENERATED (tools\release.py)
 Public Function WhatsNewText() As String
     Dim s As String
-    s = s & "XL Edge 2.42: updates that come to you, Formula Problems, and a security-checked release" & vbCrLf
+    s = s & "XL Edge 2.43: Ctrl-Shift-5 for date formats, and clean-up" & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "Updates that come to you" & vbCrLf
-    s = s & "* XL Edge now tells you when a newer version is out. Once a day, a few seconds after Excel starts, it reads one small file from this project's GitHub releases page. When there is a"
-    s = s & " newer version you see its notes, with Install now, Skip this version and Not now." & vbCrLf
-    s = s & "* Install now downloads the new add-in and checks its exact size and SHA-256 against the published release before using it. It then loads the new version beside your current one. T"
-    s = s & "he new version carries over your settings, company list and LAMBDA library, checks that they arrived intact, and unloads the old version. No restart is needed." & vbCrLf
-    s = s & "* To turn the daily check off: Settings > XL Edge Settings > Check for XL Edge updates? > No. Check for Updates on the ribbon still works." & vbCrLf
-    s = s & "* In an edition whose updates come from your administrator, Check for Updates says so. That edition never checks by itself." & vbCrLf
+    s = s & "New shortcut: Ctrl-Shift-5 toggles date formats" & vbCrLf
+    s = s & "* Ctrl-Shift-5 now runs Toggle Date Formats on the selection, the same as the ribbon button. Each press moves to the next format: mm/dd/yyyy, m/d/yyyy, m/d/yy, mm-dd-yyyy, m-d-yyyy"
+    s = s & ", m-d-yy, then 0000, and back to the start." & vbCrLf
+    s = s & "* Ctrl-Shift-5 is Excel's own Percent Style key. As with XL Edge's other Ctrl-Shift keys, Settings > XL Edge Settings > Use the XL Edge Shortcuts? > No gives it back to Excel." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "Find Formula Problems" & vbCrLf
-    s = s & "Formula Tools > Find Formula Problems lists five things that quietly make a workbook wrong, on the current sheet or the whole workbook:" & vbCrLf
-    s = s & "* error values;" & vbCrLf
-    s = s & "* inconsistent formulas (a formula that differs from its neighbours on both sides);" & vbCrLf
-    s = s & "* numbers typed into formulas (like =A1*1.05);" & vbCrLf
-    s = s & "* links to other workbooks;" & vbCrLf
-    s = s & "* numbers stored as text." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "Double-click a row to go to the cell. The window stays open while you fix things, so press Scan again to see what is left. It reads 100,000 cells in about a second." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "Updates & Support menu (Settings group)" & vbCrLf
-    s = s & "* Check for Updates and What's New." & vbCrLf
-    s = s & "* Export / Import My Settings: saves your settings, company list and LAMBDA library to a workbook, and brings them back. That's useful after installing XL Edge by hand or on a new "
-    s = s & "PC. A newly installed version offers to restore your last export." & vbCrLf
-    s = s & "* Copy Support Info: versions, paths and switches for whoever is helping you, with no workbook data." & vbCrLf
-    s = s & "* Uninstall XL Edge: gives Excel its keyboard shortcuts back and unloads the add-in." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "Also new" & vbCrLf
-    s = s & "* The Add-ins list (File > Options > Add-ins) now shows the version, for example ""XL Edge 2.42""." & vbCrLf
-    s = s & "* Every release is built from this repository's source by a script, scanned (olevba and MacroRaptor, ClamAV, YARA-X, Semgrep, pip-audit, zizmor), and published with its scan report"
-    s = s & "s and SHA-256. See SECURITY.md." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "Upgrading from 2.41" & vbCrLf
-    s = s & "This one time, install 2.42 by hand:" & vbCrLf
-    s = s & "1. Download it from Releases." & vbCrLf
-    s = s & "2. Right-click the file > Properties > tick Unblock." & vbCrLf
-    s = s & "3. File > Options > Add-ins > Go > Browse, and pick the 2.42 file." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "XL Edge 2.42 finds your 2.41, carries over your settings and unloads it. From 2.42 on, updates arrive by themselves." & vbCrLf
+    s = s & "Fixes" & vbCrLf
+    s = s & "* Old copies are tidied up after an update, whatever their name. XL Edge now recognises its own file when the name uses hyphens, like the release download XL-Edge-2.43.xlam, as wel"
+    s = s & "l as spaces. Before, a copy installed under the download's name was left behind in the add-ins folder after the next update." & vbCrLf
+    s = s & "* Worksheet formulas can no longer call the LAMBDA import and library functions, the Monte Carlo library functions or XL Edge's confirmation boxes. 2.42 closed this for the setting"
+    s = s & "s, update and file functions; 2.43 closes it for the older modules too." & vbCrLf
+    s = s & "* The release's malware scan now covers all four release files. In 2.42 it left out the scan report, security-scan.md." & vbCrLf
     WhatsNewText = s
 End Function
 ' END GENERATED

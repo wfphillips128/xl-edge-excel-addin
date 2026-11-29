@@ -316,21 +316,36 @@ Private Function SameEdition(ByVal wb As Workbook) As Boolean
     If Err.Number = 0 And Len(ed) > 0 Then
         SameEdition = (StrComp(ed, modEdition.XLEDGE_EDITION, vbTextCompare) = 0)
     Else
-        SameEdition = (StrComp(FileStem(wb.name), modEdition.FILE_STEM, vbTextCompare) = 0)
+        SameEdition = IsOurFileName(wb.name)
     End If
 End Function
 
 ' "XL Edge 2.42.xlam" -> "XL Edge";  "XL Edge.xlam" -> "XL Edge"
+' v2.43: hyphens count as spaces, so the release download "XL-Edge-2.42.xlam"
+' (GitHub turns spaces in file names into dots, so releases use hyphens) is
+' also "XL Edge". Runs of spaces are collapsed to one.
 Public Function FileStem(ByVal fileName As String) As String
     Dim s As String, p As Long
     s = fileName
     p = InStrRev(s, ".")
     If p > 0 Then s = Left$(s, p - 1)
+    s = Replace(s, "-", " ")
+    Do While InStr(s, "  ") > 0
+        s = Replace(s, "  ", " ")
+    Loop
+    s = Trim$(s)
     p = InStrRev(s, " ")
     If p > 0 Then
         If IsVersionText(Mid$(s, p + 1)) Then s = Left$(s, p - 1)
     End If
     FileStem = Trim$(s)
+End Function
+
+' True when a file name is this edition's, with or without a version, with
+' spaces or hyphens. Both sides go through FileStem, so Company's stem
+' "XL Edge - Company" matches "XL-Edge-Company-2.42.xlam" too.
+Public Function IsOurFileName(ByVal fileName As String) As Boolean
+    IsOurFileName = (StrComp(FileStem(fileName), FileStem(modEdition.FILE_STEM), vbTextCompare) = 0)
 End Function
 
 ' ============================================================================
@@ -339,7 +354,7 @@ End Function
 Private Sub QueueForDeletion(ByVal path As String)
     ' Only files XL Edge itself installs: in this folder or Excel's add-ins
     ' folder, and named like this edition.
-    If StrComp(FileStem(Mid$(path, InStrRev(path, "\") + 1)), modEdition.FILE_STEM, vbTextCompare) <> 0 Then Exit Sub
+    If Not IsOurFileName(Mid$(path, InStrRev(path, "\") + 1)) Then Exit Sub
     Dim q As String
     q = GetSetting(REG_APP, REG_SECTION, "DeleteOnStart", "")
     If InStr(1, "|" & q & "|", "|" & path & "|", vbTextCompare) = 0 Then
@@ -376,7 +391,7 @@ Private Function IsOurOldFile(ByVal p As String) As Boolean
     folder = Left$(p, InStrRev(p, "\"))
     nm = Mid$(p, InStrRev(p, "\") + 1)
     If LCase$(Right$(nm, 5)) <> ".xlam" Then Exit Function
-    If StrComp(FileStem(nm), modEdition.FILE_STEM, vbTextCompare) <> 0 Then Exit Function
+    If Not IsOurFileName(nm) Then Exit Function
     IsOurOldFile = (StrComp(folder, Application.UserLibraryPath, vbTextCompare) = 0) Or _
                    (StrComp(folder, ThisWorkbook.Path & "\", vbTextCompare) = 0)
 End Function

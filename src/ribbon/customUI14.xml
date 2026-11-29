@@ -29,7 +29,7 @@
                              <button id="T25Btn" label="Unmerge All Sheets" imageMso="MergeCellsAcross" onAction="UnmergeAllSheets" screentip="Unmerge All Sheets" supertip="Scope is all worksheets." />
                              <menuSeparator id="Sep53" />
                              <button id="XLEdge41Btn" label="Toggle Number Scale" imageMso="NumberStyleGalleryWord" onAction="ToggleNumberScale" screentip="Toggle Number Scale" supertip="Scope is the current selection (Ctrl + Shift + 2 when the XL Edge shortcuts are on)." />
-                             <button id="XLEdge42Btn" label="Toggle Date Formats" imageMso="ArrangeByDate" onAction="ToggleDateFormats" screentip="Toggle Date Formats" supertip="Scope is the current selection." />
+                             <button id="XLEdge42Btn" label="Toggle Date Formats" imageMso="ArrangeByDate" onAction="ToggleDateFormats" screentip="Toggle Date Formats" supertip="Scope is the current selection (Ctrl + Shift + 5 when the XL Edge shortcuts are on)." />
                              <button id="XLEdge43Btn" label="Toggle Swap Font" imageMso="FontsReplaceFonts" onAction="ToggleFontsMaster" screentip="Toggle Swap Font" supertip="Scope is the current selection." />
                              <button id="XLEdge44Btn" label="Financial Formatting" imageMso="FPAggregateDataSource" onAction="FinancialFontColorCoding" screentip="Financial Formatting" supertip="Scope is the current worksheet." />
                              <button id="XLEdge45Btn" label="Financial Formatting ALT" imageMso="FontColorCycle" onAction="FinancialFontColorCoding2" screentip="Financial Formatting ALT" supertip="Scope is the current worksheet." />

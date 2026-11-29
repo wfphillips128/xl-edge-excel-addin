@@ -1,7 +1,8 @@
 r"""
 A RELEASE build (tools\build.py without XLEDGE_TESTS) must give a worksheet no way in:
   - no test hooks at all (they are stripped by the build);
-  - the add-in's functions cannot be called from a cell (Option Private Module);
+  - the add-in's functions cannot be called from a cell (Option Private Module, and
+    FromCell guards in the modules that cannot be private);
   - its own code paths still work (Application.Run reaches private modules).
 From the security review of 2026-11-28: a macro-free .xlsx could otherwise call
 =TestHook_Begin(...) or =CompanyList() from a cell.
@@ -47,7 +48,11 @@ def main(xlam):
                     "=LambdaFormula(\"fxZScore\")", "=SupportInfoText()", "=SettingsFolder()",
                     "=Sha256File(\"C:\\Windows\\win.ini\")", "=CheckForUpdate(FALSE)",
                     "=ImportSettingsFrom(\"x.xlsx\",\"\")", "=TakeOverFromOlder()", "=StateText()",
-                    "=SetConstant(\"myFooter\",\"pwned\")", "=DeleteLambda(\"fxZScore\")"]
+                    "=SetConstant(\"myFooter\",\"pwned\")", "=DeleteLambda(\"fxZScore\")",
+                    # 2.43: Public Functions in the modules without Option Private Module.
+                    # GetSelectionRange would answer TRUE for a cell reference if unguarded.
+                    "=GetSelectionRange(B1)", "=McRemoveFromLambdaLibrary(0,\"\")"]
+        lambdas_before = s.run("AddInStorage.LambdaCount")
         for i, f in enumerate(formulas, start=1):
             ws.Cells(i, 1).Formula = f
         s.xl.Calculate()
@@ -58,6 +63,8 @@ def main(xlam):
         check("a cell could not change a setting (=SetConstant)",
               s.run("AddInStorage.ConstantValue", "myFooter") == footer_before)
         check("a cell could not delete a LAMBDA (=DeleteLambda)", s.run("AddInStorage.LambdaExists", "fxZScore"))
+        check("a cell could not empty the LAMBDA library (=McRemoveFromLambdaLibrary)",
+              s.run("AddInStorage.LambdaCount") == lambdas_before)
 
         # The add-in's own calls still work through Application.Run
         check("Application.Run still reaches a private module (AddInStorage.LambdaCount)",

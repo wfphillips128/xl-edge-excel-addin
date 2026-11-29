@@ -28,6 +28,7 @@ Option Explicit
 Public Function GetSelectionRange(ByRef rg As Range, _
                                   Optional ByVal singleAreaOnly As Boolean = True, _
                                   Optional ByVal title As String = "XL Edge") As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
 
     Set rg = Nothing
 
@@ -73,12 +74,14 @@ End Function
 
 ' For anything that destroys data. Defaults to No, so a stray Enter is safe.
 Public Function ConfirmDestructive(ByVal msg As String, ByVal title As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     ConfirmDestructive = (MsgBox(msg, vbYesNo Or vbExclamation Or vbDefaultButton2, title) = vbYes)
 End Function
 
 ' For anything reversible. Replaces the old "type Y or N" input boxes, which
 ' were case sensitive -- typing a lower case y silently did nothing.
 Public Function ConfirmProceed(ByVal msg As String, ByVal title As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     ConfirmProceed = (MsgBox(msg, vbYesNo Or vbQuestion, title) = vbYes)
 End Function
 

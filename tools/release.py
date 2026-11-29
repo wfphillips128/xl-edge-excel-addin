@@ -11,11 +11,12 @@ Gates (the release stops at the first one that fails):
      (releases\v<ver>.md; Company may add ..\company-edition\releases\v<ver>.md)
   2. leak guard: nothing private in the public repo            (Main)
   3. build: tools\build.py for the edition (compile, modules, ribbon, icons)
-  4. functional checks: checks\run_all.py against the built add-in (149 checks)
+  4. functional checks: checks\run_all.py against the built add-in (146 checks)
   5. scan policy: tools\security_scan.py (olevba + MacroRaptor, every finding signed)
   6. shipping data: the built add-in's tables equal the shipping defaults in data\
 Then it writes dist\<edition>\xledge-manifest.txt (edition, version, file, size,
-SHA-256) and RELEASE-NOTES.md. With --create-draft (Main only), it creates a draft
+SHA-256) and RELEASE-NOTES.md (Company: generated install steps, then the notes
+without their <!-- main-only --> blocks). With --create-draft (Main only), it creates a draft
 release on GitHub with the .xlam, the manifest, the notes and the scan report; the
 Malware scan workflow then scans the draft and attaches its report.
 """
@@ -58,12 +59,74 @@ def version():
     return m.group(1)
 
 
+MAIN_ONLY = re.compile(r"[ \t]*<!-- main-only -->.*?<!-- /main-only -->[ \t]*\n?", re.S)
+
+
+def strip_main_only(markdown):
+    """Drop the <!-- main-only --> ... <!-- /main-only --> blocks of the release notes:
+    text about the public download and self-updating, which is wrong for Company."""
+    text = MAIN_ONLY.sub("", markdown.replace("\r\n", "\n"))
+    if "main-only" in text:
+        stop("release notes: a <!-- main-only --> marker has no partner")
+    return re.sub(r"\n{3,}", "\n\n", text).rstrip() + "\n"
+
+
+def unmark_main_only(markdown):
+    """Main's RELEASE-NOTES.md: keep the main-only text, drop only the markers. The
+    update dialog of every older copy shows this file as plain text, so the markers
+    must never reach the published file."""
+    text = re.sub(r"[ \t]*<!-- /?main-only -->[ \t]*\n?", "", markdown.replace("\r\n", "\n"))
+    return re.sub(r"\n{3,}", "\n\n", text).rstrip() + "\n"
+
+
+def company_notes(ver, stem, asset, size, digest, markdown):
+    """RELEASE-NOTES.md for the Company edition: how to install it by hand (it never
+    updates itself), then the release notes without the Main-only blocks."""
+    target = f"{stem} {ver}.xlam"
+    name = os.path.basename(asset)
+    return f"""# XL Edge (Company edition) {ver}: how to install
+
+| | |
+|---|---|
+| File | `{name}` |
+| Size | {size:,} bytes |
+| SHA-256 | `{digest}` |
+
+This edition comes from your administrator and does not update itself. Installing takes
+about two minutes. Your settings, company list and LAMBDA library come across from your
+current version automatically. Save your work first; Excel can stay open.
+
+1. **Rename** the file to `{target}`. Keep the version number in the name: Excel cannot
+   open two add-ins with the same file name, and both are open for a moment while your
+   settings are copied.
+2. **Save** it in Excel's add-ins folder. Paste `%APPDATA%\\Microsoft\\AddIns` into File
+   Explorer's address bar to open it.
+3. **Unblock** it: right-click the file > **Properties** > tick **Unblock** > OK. (No Unblock
+   box? Skip this step.) Without it, Windows may stop the add-in's macros from running.
+4. In Excel: **File > Options > Add-ins > Manage: Excel Add-ins > Go... > Browse...**, pick
+   `{target}` > OK. XL Edge {ver} finds your old version, copies your settings into itself,
+   checks they arrived intact and turns the old version off. No restart is needed.
+
+Optional: check you have the genuine file. In PowerShell, run
+`Get-FileHash "$env:APPDATA\\Microsoft\\AddIns\\{target}" -Algorithm SHA256`
+and compare the result with the SHA-256 above.
+
+**Check it worked:** **Settings > Updates & Support > What's New** shows the {ver} notes. An unticked older XL Edge entry left in the
+Add-ins list is harmless: click it and let Excel remove it.
+
+---
+
+""" + strip_main_only(markdown)
+
+
 def write_whats_new(markdown):
     """Regenerate WhatsNewText() in src\\modules\\modWhatsNew.bas from the release
     notes, so the add-in's What's New and the GitHub release say the same words.
+    Main-only blocks are left out: the dialog is shared by both editions and is
+    read after installing, so download and upgrade steps do not belong in it.
     Returns True when the file changed."""
     lines, headings = [], set()
-    for raw in markdown.replace("\r\n", "\n").split("\n"):
+    for raw in strip_main_only(markdown).split("\n"):
         t = raw.rstrip()
         if t.startswith("#"):
             headings.add(len(lines))
@@ -171,7 +234,10 @@ def main():
         f.write(f"edition={'Main' if ed == 'main' else 'Company'}\nversion={ver}\nfile={os.path.basename(asset)}\n"
                 f"size={size}\nsha256={digest}\nbuilt={datetime.date.today().isoformat()}\n")
     rn = os.path.join(out, "RELEASE-NOTES.md")
-    shutil.copyfile(notes, rn)
+    md = open(notes, encoding="utf-8").read()
+    strip_main_only(md)                 # refuses an unpaired marker for either edition
+    with open(rn, "w", encoding="utf-8", newline="\n") as f:
+        f.write(unmark_main_only(md) if ed == "main" else company_notes(ver, stem, asset, size, digest, md))
     if extra_notes and os.path.exists(extra_notes):
         with open(rn, "a", encoding="utf-8") as f:
             f.write("\n\n" + open(extra_notes, encoding="utf-8").read())

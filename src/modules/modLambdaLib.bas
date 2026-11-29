@@ -72,12 +72,14 @@ Private Const MAX_REASON_LEN As Long = 90
 ' Download and parse a GitHub Gist in Excel Labs / Advanced Formula Environment
 ' format. Accepts either the gist page URL or a raw URL.
 Public Function EntriesFromGistUrl(ByVal url As String) As Collection
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set EntriesFromGistUrl = ParseGistEntries(HttpGetText(NormalizeGistUrl(url)))
 End Function
 
 ' Parse a local text file in the same format -- i.e. read back what
 ' ExportLibraryToTextFile wrote.
 Public Function EntriesFromTextFile(ByVal path As String) As Collection
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Set EntriesFromTextFile = ParseGistEntries(ReadTextFile(path))
 End Function
 
@@ -88,6 +90,7 @@ End Function
 ' columns reordered still imports correctly. Every sheet is searched, and a real
 ' Excel table on the sheet is preferred over a bare header row.
 Public Function EntriesFromXlsxFile(ByVal path As String) As Collection
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     Dim out As New Collection
     Set EntriesFromXlsxFile = out
 
@@ -209,6 +212,7 @@ End Function
 
 ' The stored library, or just one function from it.
 Public Function EntriesFromLibrary(Optional ByVal onlyName As String = "") As Collection
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
     If Len(onlyName) = 0 Then
         Set EntriesFromLibrary = AddInStorage.LambdaAll()
     Else
