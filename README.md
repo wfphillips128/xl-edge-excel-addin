@@ -25,7 +25,7 @@ Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing
 for printing or email) and a 13-page [carousel](docs/XL-Edge-carousel.pdf)
 (the LinkedIn version).
 
-**Guides:** eleven step-by-step [XL Edge Guides](#guides), each a PDF with an
+**Guides:** twelve step-by-step [XL Edge Guides](#guides), each a PDF with an
 example workbook: Bootstrap, Confidence Ellipse, Copula, Correlogram, Monte
 Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio, SARIMA, and
 a two-part vector autoregression series (VAR 1 Business Forecasting, VAR 2 Real
@@ -123,7 +123,7 @@ inputs change. XL Edge turns the cells between the variables and the objective
 into one LAMBDA, and says so plainly when a model can't be turned into one
 (OFFSET, INDIRECT, random functions, or longer than Excel's formula limit).
 These solvers run as formulas, so they suit models with up to a few dozen
-variable cells.
+variable cells. See the [Solver guide](docs/guides/XL-Edge-Guide-Solver.pdf).
 
 ### Monte Carlo
 
@@ -413,7 +413,7 @@ on Save, with no restart.
 
 ## Guides
 
-Eleven guides walk through the more involved tools on a worked example. Each one
+Twelve guides walk through the more involved tools on a worked example. Each one
 is a US Letter PDF with an **example workbook** whose numbers the guide quotes.
 The workbooks carry their own `fx.Risk…λ` functions in Name Manager, so they
 open and calculate **without XL Edge** (Microsoft 365 needed).
@@ -429,6 +429,7 @@ open and calculate **without XL Edge** (Microsoft 365 needed).
 | [Outliers and Leverage](docs/guides/XL-Edge-Guide-Outliers-and-Leverage.pdf) | [xlsx](docs/guides/XL-Edge-Example-Outliers-and-Leverage.xlsx) | Finding the observations that don't fit |
 | [Portfolio](docs/guides/XL-Edge-Guide-Portfolio.pdf) | [xlsx](docs/guides/XL-Edge-Example-Portfolio.xlsx) | The efficient frontier in four formulas |
 | [SARIMA](docs/guides/XL-Edge-Guide-SARIMA.pdf) | [xlsx](docs/guides/XL-Edge-Example-SARIMA.xlsx) | Forecasting a series with a yearly rhythm |
+| [Solver](docs/guides/XL-Edge-Guide-Solver.pdf) | [xlsx](docs/guides/XL-Edge-Example-Solver.xlsx) | Seven classic problems, solved by live formulas |
 | [VAR 1 Business Forecasting](docs/guides/XL-Edge-Guide-VAR-1-Business-Forecasting.pdf) | [xlsx](docs/guides/XL-Edge-Example-VAR-1-Business-Forecasting.xlsx) | Forecasting revenue from the orders pipeline (simulated, so every estimate can be graded against the truth) |
 | [VAR 2 Real Macro Data](docs/guides/XL-Edge-Guide-VAR-2-Real-Macro-Data.pdf) | [xlsx](docs/guides/XL-Edge-Example-VAR-2-Real-Macro-Data.xlsx) | Inflation, unemployment and the Fed's rate, on FRED data |
 
