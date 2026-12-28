@@ -51,7 +51,10 @@ def main(xlam):
                     "=SetConstant(\"myFooter\",\"pwned\")", "=DeleteLambda(\"fxZScore\")",
                     # 2.43: Public Functions in the modules without Option Private Module.
                     # GetSelectionRange would answer TRUE for a cell reference if unguarded.
-                    "=GetSelectionRange(B1)", "=McRemoveFromLambdaLibrary(0,\"\")"]
+                    "=GetSelectionRange(B1)", "=McRemoveFromLambdaLibrary(0,\"\")",
+                    # LAMBDA Solver: FromCell guards. (Its functions that take a Worksheet
+                    # cannot be called from a cell at all: Excel answers #VALUE! before any code runs.)
+                    "=SolverBundleReady()", "=SolverBundleCount()"]
         lambdas_before = s.run("AddInStorage.LambdaCount")
         for i, f in enumerate(formulas, start=1):
             ws.Cells(i, 1).Formula = f

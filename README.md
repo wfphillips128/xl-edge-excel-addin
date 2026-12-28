@@ -102,6 +102,29 @@ miniature copy of the same scale, which is what makes the panels comparable.
 Line and bar orientations, and a self-check (`PanelSelfCheck`) that exercises
 the geometry with every workbook closed.
 
+### LAMBDA Solver
+
+**Stat Tools → LAMBDA Solver...** opens a Solver-style dialog: set the objective
+cell, Max / Min / Value Of, the variable cells and the constraints, then Solve.
+It uses the free [Solver LAMBDAs](https://gist.github.com/wfphillips128/ba5673a3b89861d6f6e991e145d59d87),
+Excel LAMBDA functions written from scratch that do the jobs of Excel's Solver
+add-in:
+
+- **Smooth Nonlinear** (augmented Lagrangian with quasi-Newton steps). Use
+  Smooth Nonlinear where Excel Solver would use GRG Nonlinear.
+- **Simplex LP**, with branch and bound for integer and binary cells.
+- **Evolutionary** (differential evolution) and **Nelder-Mead** for
+  non-smooth problems.
+
+The dialog reads and writes Excel Solver's own saved model, so a sheet set up
+for Excel's Solver opens filled in. After a solve you choose Keep or Restore,
+and you can insert a **live formula** that solves the model again whenever its
+inputs change. XL Edge turns the cells between the variables and the objective
+into one LAMBDA, and says so plainly when a model can't be turned into one
+(OFFSET, INDIRECT, random functions, or longer than Excel's formula limit).
+These solvers run as formulas, so they suit models with up to a few dozen
+variable cells.
+
 ### Monte Carlo
 
 The **Stat Tools** menu (called Tools before 2.4) holds the statistical side of

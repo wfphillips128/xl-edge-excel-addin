@@ -3,6 +3,18 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.44 — 2026-12-27 · LAMBDA Solver
+
+- **Stat Tools → LAMBDA Solver...**: a Solver-style dialog that optimizes a model on the
+  sheet with the free Solver LAMBDA functions. Methods: Smooth Nonlinear, Simplex LP (with
+  integer and binary cells), Evolutionary and Nelder-Mead. It reads and writes Excel
+  Solver's own model, so existing models open filled in.
+- Keep Solver Solution or Restore Original Values, as in Excel's Solver.
+- **Live formula** option: one cell formula that solves the model again when its inputs
+  change. The Solver functions it uses are added to the workbook.
+- Cell models are turned into a LAMBDA formula. Models that use OFFSET, INDIRECT or random
+  functions, or are too long for one formula, are explained rather than guessed at.
+
 ## 2.43 — 2026-11-29 · Ctrl-Shift-5 for date formats, and clean-up
 
 - **Ctrl-Shift-5** toggles date formats on the selection (Toggle Date Formats). It takes

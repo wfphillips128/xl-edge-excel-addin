@@ -116,6 +116,8 @@
                         <menu id="XLEdge7">   
                             <button id="Panel11Btn" label="Create Panel Chart" imageMso="PivotChartMultiplePlots" onAction="CreatePanelChart" screentip="Create Panel Chart"
                                     supertip="Build a grid of small charts - one chart object, one shared scale, on its own new sheet. Select your data block first to build from it, or run it with nothing selected to get a placeholder block to paste over. Prints on one landscape page." />
+                            <button id="Solver11Btn" label="LAMBDA Solver..." imageMso="WhatIfAnalysisMenu" onAction="ShowLambdaSolver" screentip="LAMBDA Solver"
+                                    supertip="Optimize a model on this sheet - Smooth Nonlinear, Simplex LP, Evolutionary - with the Solver LAMBDA functions. Opens models saved by Excel's Solver, and saves them so Excel's Solver can open them too." />
                              <menuSeparator id="PanelSep01" /> 
                              
                              <menu id="McDistMenu" label="Insert Monte Carlo Distribution" image="mcNormal" itemSize="large" screentip="Insert Monte Carlo Distribution"

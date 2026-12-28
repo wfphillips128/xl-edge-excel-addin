@@ -36,8 +36,8 @@ def main():
     ok = all([
         step("release build, both editions", [build]),
         step("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
-        step("test build pretending to be 2.44 (updater)", [build, "--edition", "main"],
-             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.44"}),
+        step("test build pretending to be 2.45 (updater)", [build, "--edition", "main"],
+             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.45"}),
     ])
     if not ok:
         print("builds failed - tests not run")
@@ -50,6 +50,8 @@ def main():
         step("upgrade from hand-built 2.41, editions kept apart", [os.path.join(tests, "test_takeover.py")]),
         step("Export / Import My Settings round trip", [os.path.join(tests, "test_settings_transfer.py")]),
         step("Formula Problems", [os.path.join(tests, "test_problems.py")]),
+        step("LAMBDA Solver (LP, compiler, live formula)", [os.path.join(tests, "test_solver.py"),
+             os.path.join(TEST_DIST, "main", "XL Edge.xlam")]),
     ]
     print("\nALL TESTS PASSED" if all(results) else f"\n{results.count(False)} TEST(S) FAILED")
     return 0 if all(results) else 1

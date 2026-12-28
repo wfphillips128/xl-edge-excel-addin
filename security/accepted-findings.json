@@ -4,19 +4,100 @@
    "scanner": "mraptor",
    "rule": "SUSPICIOUS:AWX",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:da70bd81676f1e3a7553d99a814304f6c7b862cdcffa50813c53f95e7dfcecef",
+   "sha256": "code:ce73c2623ed9c16fd1317750edc616a88af1b17a33c0188158c91e81566b83f0",
    "reason": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written only on an export the user asks for (SaveAs, ADODB.Stream), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, ADODB.Stream, vbscript.regexp, htmlfile) and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-22"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBA Stomping",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:da70bd81676f1e3a7553d99a814304f6c7b862cdcffa50813c53f95e7dfcecef",
+   "sha256": "code:ce73c2623ed9c16fd1317750edc616a88af1b17a33c0188158c91e81566b83f0",
    "reason": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-22"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:mLabel_Click",
+   "path": "src/classes/clsFlatButton.cls",
+   "sha256": "ab9ed7193c07749ae1e6801fa0c0d36a50ceb2f1e312de7f479a38897d9d3521",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:mLabel_MouseMove",
+   "path": "src/classes/clsFlatButton.cls",
+   "sha256": "ab9ed7193c07749ae1e6801fa0c0d36a50ceb2f1e312de7f479a38897d9d3521",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CallByName",
+   "path": "src/classes/clsFlatButton.cls",
+   "sha256": "ab9ed7193c07749ae1e6801fa0c0d36a50ceb2f1e312de7f479a38897d9d3521",
+   "reason": "clsFlatButton (the LAMBDA Solver forms) calls its own form's OnFlatButton procedure when a flat button is clicked: CallByName mHost, \"OnFlatButton\", VbMethod, mKey. The procedure name is fixed text and the key is the button's own name; nothing from a cell, a file or the network decides what is called.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cboMethod_Change",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:optMax_Click",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "ChrW$(&H2191) draws the up-arrow on the range-picker buttons.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:binary",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "False positive: \"binary\" appears in the method description (integer and binary variables). The form reads and writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:put",
+   "path": "src/forms/frmLambdaSolver.frm",
+   "sha256": "c7e390ed7176a2d7da244e48511b74a514786c81d815d79519cea4f221ed1a68",
+   "reason": "False positive: the word appears in a message (\"put the options back to their defaults?\"). The form writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
   },
   {
    "scanner": "olevba",
@@ -53,6 +134,87 @@
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
    "expires": "2027-11-23"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmSolverConstraint.frm",
+   "sha256": "8841a9303ff02e317d67e757ca9738747a851299c5298373ccd1d9453b6f3776",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cboRel_Change",
+   "path": "src/forms/frmSolverConstraint.frm",
+   "sha256": "8841a9303ff02e317d67e757ca9738747a851299c5298373ccd1d9453b6f3776",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmSolverConstraint.frm",
+   "sha256": "8841a9303ff02e317d67e757ca9738747a851299c5298373ccd1d9453b6f3776",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/forms/frmSolverConstraint.frm",
+   "sha256": "8841a9303ff02e317d67e757ca9738747a851299c5298373ccd1d9453b6f3776",
+   "reason": "ChrW$(&H2191) draws the up-arrow on the range-picker buttons.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:binary",
+   "path": "src/forms/frmSolverConstraint.frm",
+   "sha256": "8841a9303ff02e317d67e757ca9738747a851299c5298373ccd1d9453b6f3776",
+   "reason": "False positive: \"binary\" is one of the constraint types in the list (<=, =, >=, int, bin). The form reads and writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmSolverOptions.frm",
+   "sha256": "72e7ed08422d50f09feb5a2ac8adf3922bfe5e3eaed9d7154f4b2c6f7d8fff34",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmSolverOptions.frm",
+   "sha256": "72e7ed08422d50f09feb5a2ac8adf3922bfe5e3eaed9d7154f4b2c6f7d8fff34",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmSolverResult.frm",
+   "sha256": "bd78b4b367048e624a7e865529482fcc767389d9e3ac7471b94fc32e8c09b966",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmSolverResult.frm",
+   "sha256": "bd78b4b367048e624a7e865529482fcc767389d9e3ac7471b94fc32e8c09b966",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
   },
   {
    "scanner": "olevba",
@@ -462,6 +624,105 @@
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modSolverCompile.bas",
+   "sha256": "6b8bc7297d06e4016ecf1c33e16940a82c9b414c1982e65d7d6c731d3d6c7652",
+   "reason": "Scripting.Dictionary only (NewDict): in-memory lookups of the variable cells, the cells already compiled and the LET names used, while a cell model is turned into a LAMBDA formula.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:binary",
+   "path": "src/modules/modSolverCompile.bas",
+   "sha256": "6b8bc7297d06e4016ecf1c33e16940a82c9b414c1982e65d7d6c731d3d6c7652",
+   "reason": "False positive: \"binary\" is a kind of Solver constraint (a variable that must be 0 or 1); the word appears in a message (\"an integer or binary constraint must be on...\"). modSolverCompile reads and writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modSolverEngine.bas",
+   "sha256": "9ad67581883b84ffdaaea1034d0588e58174b014b76b85d8d6b2b08940057c3b",
+   "reason": "Scripting.Dictionary only: maps each variable cell's address to its position.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:binary",
+   "path": "src/modules/modSolverEngine.bas",
+   "sha256": "9ad67581883b84ffdaaea1034d0588e58174b014b76b85d8d6b2b08940057c3b",
+   "reason": "False positive: \"binary\" is a kind of Solver constraint (a variable that must be 0 or 1). modSolverEngine reads and writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "IOC:https://gist.github.com/wfphillips128/ba5673a3b89861d6f6e991e145d59d87",
+   "path": "src/modules/modSolverLib.bas",
+   "sha256": "6802c2ceebc68288d3d976dc3318ceefbbd5a890ca7f648eb54140af33500f2d",
+   "reason": "The public GitHub Gist the Solver LAMBDA library is published to (SOLVER_GIST_URL), kept as a reference. The add-in installs the functions from its bundled copy (sheet shtSolverLib) and never downloads from this address.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-22"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modSolverLib.bas",
+   "sha256": "6802c2ceebc68288d3d976dc3318ceefbbd5a890ca7f648eb54140af33500f2d",
+   "reason": "ChrW$(&H3BB) builds the Greek lambda at the end of every Solver LAMBDA name (a .bas file is Windows-1252 and cannot hold it literally).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-22"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modSolverLib.bas",
+   "sha256": "6802c2ceebc68288d3d976dc3318ceefbbd5a890ca7f648eb54140af33500f2d",
+   "reason": "Scripting.Dictionary only: in-memory lookups of the bundled Solver LAMBDA library.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-22"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modSolverModel.bas",
+   "sha256": "cfa0130c76e405d1b522988752e0f08457853d2a59b60ef168c1d517e2b951d7",
+   "reason": "Scripting.Dictionary only: the sheet's solver_* names, by short name.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:binary",
+   "path": "src/modules/modSolverModel.bas",
+   "sha256": "cfa0130c76e405d1b522988752e0f08457853d2a59b60ef168c1d517e2b951d7",
+   "reason": "False positive: \"binary\" is a kind of Solver constraint (a variable that must be 0 or 1), stored as the word binary in the sheet's solver_rhs name. modSolverModel reads and writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modSolverUI.bas",
+   "sha256": "9c87dca3c8248147a04d70b36e7b6d4a9b4524261ecaeab394321e5b2713842d",
+   "reason": "False positive: the word appears in a message (\"Open a workbook first.\"). modSolverUI opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Put",
+   "path": "src/modules/modSolverUI.bas",
+   "sha256": "9c87dca3c8248147a04d70b36e7b6d4a9b4524261ecaeab394321e5b2713842d",
+   "reason": "False positive: the word appears in a message (\"Put it there anyway (their contents will be replaced)?\", asked before a live formula is inserted). modSolverUI writes no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
    "path": "src/modules/modSupport.bas",
    "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
    "reason": "modSupport.UI_CopySupportInfo creates htmlfile to put the support text on the clipboard (same technique as modProductivity_Code), when the user presses Copy Support Info.",
@@ -605,12 +866,21 @@
   },
   {
    "scanner": "olevba",
-   "rule": "Suspicious:call",
+   "rule": "Suspicious:binary",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "143248cf7632b71fdd631c409b77889a39c2a3053ed0be1bfa8198250df11f26",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"Worksheet formulas can no longer call the LAMBDA import...\"). No Call statement or call to outside code.",
+   "sha256": "7a728eb92c326257378276ef1345162b92c25a0058891a3b619a6e9026b32fc6",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"integer and binary cells\", a kind of Solver constraint). No binary file is read or written here.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-22"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modWhatsNew.bas",
+   "sha256": "7a728eb92c326257378276ef1345162b92c25a0058891a3b619a6e9026b32fc6",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"These solvers run as Excel formulas\"). No Run statement or way to start a program.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-22"
   },
   {
    "scanner": "olevba",

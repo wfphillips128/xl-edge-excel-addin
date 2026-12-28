@@ -37,3 +37,7 @@ End Sub
 Public Sub ShowFormulaProblems(control As IRibbonControl)
     modProblems.UI_ShowFormulaProblems
 End Sub
+
+Public Sub ShowLambdaSolver(control As IRibbonControl)
+    modSolverUI.UI_ShowLambdaSolver
+End Sub

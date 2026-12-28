@@ -35,19 +35,35 @@ End Sub
 ' BEGIN GENERATED (tools\release.py)
 Public Function WhatsNewText() As String
     Dim s As String
-    s = s & "XL Edge 2.43: Ctrl-Shift-5 for date formats, and clean-up" & vbCrLf
+    s = s & "XL Edge 2.44: LAMBDA Solver" & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "New shortcut: Ctrl-Shift-5 toggles date formats" & vbCrLf
-    s = s & "* Ctrl-Shift-5 now runs Toggle Date Formats on the selection, the same as the ribbon button. Each press moves to the next format: mm/dd/yyyy, m/d/yyyy, m/d/yy, mm-dd-yyyy, m-d-yyyy"
-    s = s & ", m-d-yy, then 0000, and back to the start." & vbCrLf
-    s = s & "* Ctrl-Shift-5 is Excel's own Percent Style key. As with XL Edge's other Ctrl-Shift keys, Settings > XL Edge Settings > Use the XL Edge Shortcuts? > No gives it back to Excel." & vbCrLf
+    s = s & "New: Stat Tools > LAMBDA Solver..." & vbCrLf
+    s = s & "A Solver-style dialog that optimizes a model on your sheet with the free Solver LAMBDAs: Excel LAMBDA functions, written from scratch, that do the jobs of Excel's Solver add-in." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "Fixes" & vbCrLf
-    s = s & "* Old copies are tidied up after an update, whatever their name. XL Edge now recognises its own file when the name uses hyphens, like the release download XL-Edge-2.43.xlam, as wel"
-    s = s & "l as spaces. Before, a copy installed under the download's name was left behind in the add-ins folder after the next update." & vbCrLf
-    s = s & "* Worksheet formulas can no longer call the LAMBDA import and library functions, the Monte Carlo library functions or XL Edge's confirmation boxes. 2.42 closed this for the setting"
-    s = s & "s, update and file functions; 2.43 closes it for the older modules too." & vbCrLf
-    s = s & "* The release's malware scan now covers all four release files. In 2.42 it left out the scan report, security-scan.md." & vbCrLf
+    s = s & "* The same layout as Excel's Solver: Set Objective, Max / Min / Value Of, By Changing Variable Cells and Subject to the Constraints, with <=, =, >=, int and bin constraints and ""Ma"
+    s = s & "ke Unconstrained Variables Non-Negative""." & vbCrLf
+    s = s & "* Four methods." & vbCrLf
+    s = s & "  * Smooth Nonlinear (augmented Lagrangian with quasi-Newton steps) for smooth problems. Use Smooth Nonlinear where Excel Solver would use GRG Nonlinear." & vbCrLf
+    s = s & "  * Simplex LP for linear problems, with branch and bound for integer and binary cells." & vbCrLf
+    s = s & "  * Evolutionary (differential evolution) for non-smooth problems. Give every variable cell an upper and a lower bound." & vbCrLf
+    s = s & "  * Nelder-Mead for small non-smooth problems." & vbCrLf
+    s = s & "* It reads and writes Excel Solver's own model. A sheet already set up in Excel's Solver opens filled in, and a model saved here still opens in Excel's Solver." & vbCrLf
+    s = s & "* Options on three tabs, All Methods, Smooth Nonlinear and Evolutionary: precision, convergence, derivatives, multistart, population size, random seed, integer optimality and more." & vbCrLf
+    s = s & "* Keep Solver Solution or Restore Original Values, as in Excel's Solver. Nothing in your workbook changes until you choose." & vbCrLf
+    s = s & "* Insert a live formula. Tick ""Also insert a live formula"" in the results box and pick a cell. XL Edge writes one formula there that solves the model again whenever its inputs chan"
+    s = s & "ge, and spills the status, objective and solution. The Solver functions it needs are added to the workbook, so it keeps working without XL Edge." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "How a cell model becomes a formula" & vbCrLf
+    s = s & "XL Edge reads the formulas between your variable cells and the objective and constraint cells, and turns them into one LAMBDA. Cells that do not depend on the variables, such as pr"
+    s = s & "ices or rates, stay as ordinary references, so the result follows them. It explains, rather than guesses, when a model cannot be turned into a formula:" & vbCrLf
+    s = s & "* the model uses OFFSET, INDIRECT or a random function;" & vbCrLf
+    s = s & "* a function that needs a real range, such as SUMIF or COUNTIF, is given cells that change with the variables;" & vbCrLf
+    s = s & "* the formula would be longer than Excel's 8,192-character limit (roughly 100 to 200 formula cells, depending on their length)." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "Good to know" & vbCrLf
+    s = s & "* These solvers run as Excel formulas, so they are slower than Excel's Solver. They suit models with up to a few dozen variable cells." & vbCrLf
+    s = s & "* XL Edge carries Solver LAMBDAs version 0.9.2. It always scales the constraints, so models with very small numbers, such as a portfolio variance of 0.0003, solve fully even with U"
+    s = s & "se Automatic Scaling turned off." & vbCrLf
     WhatsNewText = s
 End Function
 ' END GENERATED
