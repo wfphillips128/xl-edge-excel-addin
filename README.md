@@ -21,14 +21,14 @@ Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing
 > `LAMBDA` (Microsoft 365 / Excel 2024). This is a `.xlam` add-in; there is no
 > Mac or web build.
 
-**Overview in PDF:** an 11-page [brochure](docs/XL-Edge-brochure.pdf) (US Letter,
-for printing or email) and a 13-page [carousel](docs/XL-Edge-carousel.pdf)
+**Overview in PDF:** a 12-page [brochure](docs/XL-Edge-brochure.pdf) (US Letter,
+for printing or email) and a 14-page [carousel](docs/XL-Edge-carousel.pdf)
 (the LinkedIn version).
 
 **Guides:** twelve step-by-step [XL Edge Guides](#guides), each a PDF with an
 example workbook: Bootstrap, Confidence Ellipse, Copula, Correlogram, Monte
-Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio, SARIMA, and
-a two-part vector autoregression series (VAR 1 Business Forecasting, VAR 2 Real
+Carlo, Multivariate Time Series, Outliers and Leverage, Portfolio, SARIMA,
+Solver, and a two-part vector autoregression series (VAR 1 Business Forecasting, VAR 2 Real
 Macro Data).
 
 ---
@@ -125,17 +125,28 @@ into one LAMBDA, and says so plainly when a model can't be turned into one
 These solvers run as formulas, so they suit models with up to a few dozen
 variable cells. See the [Solver guide](docs/guides/XL-Edge-Guide-Solver.pdf).
 
+<table>
+<tr>
+<td width="50%" valign="top"><img src="solver-chart-budget.png" alt="A line chart of the best profit at each advertising budget: profit climbs to $74,817 at a $50,000 budget, then flattens just below $80,000"></td>
+<td width="50%" valign="top"><img src="solver-chart-frontier.png" alt="A chart of the best portfolio return at each level of risk: an orange line above single stocks A, B and C, with the optimal plan on it and the starting plan just below"></td>
+</tr>
+<tr>
+<td align="center"><em>Best profit at each budget; every point is a separate solve</em></td>
+<td align="center"><em>Best return at each level of risk (illustrative inputs)</em></td>
+</tr>
+</table>
+
 ### Monte Carlo
 
 The **Stat Tools** menu (called Tools before 2.4) holds the statistical side of
-XL Edge. Its first five fly-outs, directly under Create Panel Chart, put Monte
-Carlo simulation into a workbook as **native LAMBDA formulas**, from the inputs
-through to a finished chart. The functions are modern versions of the
+XL Edge. Its first five fly-outs, below Create Panel Chart and LAMBDA Solver, put
+Monte Carlo simulation into a workbook as **native LAMBDA formulas**, from the
+inputs through to a finished chart. The functions are modern versions of the
 distribution functions in tools such as XLRisk and @RISK. Three more,
 [Statistical Diagnostics](#statistical-diagnostics), [Time Series](#time-series)
 and [Portfolio](#portfolio), follow below.
 
-![The Stat Tools menu: Create Panel Chart; Insert Monte Carlo Distribution, Copula, Statistics and Chart, and Insert Bootstrap; then under "Statistics, time series and portfolios", Insert Statistical Diagnostics, Insert Time Series and Insert Portfolio; Install or Update Monte Carlo and Statistical Tools Library; and the macro dialog, VBA editor, startup path and add-in location](xl-edge-tools.png)
+![The Stat Tools menu: Create Panel Chart and LAMBDA Solver; Insert Monte Carlo Distribution, Copula, Statistics and Chart, and Insert Bootstrap; then under "Statistics, time series and portfolios", Insert Statistical Diagnostics, Insert Time Series and Insert Portfolio; Install or Update Monte Carlo and Statistical Tools Library; and the macro dialog, VBA editor, startup path and add-in location](xl-edge-tools.png)
 
 > **New in 2.41:** **Impulse Response Bands** (Insert Time Series →
 > Multivariate - VAR and cointegration): one shock → response pair with its
@@ -446,7 +457,7 @@ release `.xlam` is built from it by a script, not assembled by hand:
 
 | Path | What it holds |
 |---|---|
-| [`src/modules`](src/modules), [`src/forms`](src/forms), [`src/objects`](src/objects) | All 23 VBA components (UTF-8 text; forms include their `.frx` designer data) |
+| [`src/modules`](src/modules), [`src/forms`](src/forms), [`src/objects`](src/objects) | All the VBA code (UTF-8 text; forms include their `.frx` designer data) |
 | [`src/ribbon`](src/ribbon) | The ribbon (`customUI14.xml`) and its 114 icons |
 | [`data`](data) | The settings, company list and LAMBDA library the add-in ships with |
 | [`tools/build.py`](tools/build.py) | Builds `XL Edge.xlam` in a private, hidden Excel: imports the code, builds the hidden sheets, compiles, adds the ribbon, and checks the result |
