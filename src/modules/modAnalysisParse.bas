@@ -27,6 +27,10 @@ Public Const PART_TOTALS As Long = 4
 Private Const MAX_ROW As Long = 1048576
 Private Const MAX_COL As Long = 16384
 
+Private Const FN_IF As Long = 1             ' the functions whose brackets the parser must recognize
+Private Const FN_LET As Long = 2
+Private Const FN_LAMBDA As Long = 3
+
 Public Type TRef
     kind As Long
     sheetA As Long                          ' 0 = the formula's own sheet
@@ -57,6 +61,16 @@ Private mSheets As Collection               ' "k" & lower-case sheet name -> ind
 Private mNames As Collection                ' "scope!name" -> index (scope 0 = whole workbook)
 Private mTables As Collection
 Private mColumns As Collection              ' "table|column" -> position in the table
+
+' LET and LAMBDA variables of the formula being read. A variable hides a workbook name with the
+' same spelling, but only inside its own brackets, so each is kept with the bracket depth it belongs to.
+Private Type TVar
+    name As String                          ' lower case
+    depth As Long
+    live As Boolean                         ' a LET variable starts after its own value: LET(tax, tax*2, ...)
+End Type
+Private mVars() As TVar
+Private mVarCount As Long
 
 Public Sub ResetLookups()
     Set mSheets = New Collection
@@ -99,14 +113,17 @@ End Function
 ' ----------------------------------------------------------------------------
 Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTable As Long, ByRef p As TParsed)
     Dim i As Long, n As Long, ch As String, w As String, k As Long, j As Long
-    Dim stackIf() As Boolean, depth As Long, ifNow As Long
+    Dim stackFn() As Long, stackArg() As Long, depth As Long, ifNow As Long, inBraces As Boolean
     Dim shA As Long, shB As Long, qualified As Boolean, isSpan As Boolean, r As TRef, blank As TRef
 
     p.nRefs = 0
     ReDim p.refs(1 To 4)
     p.hasRef = False: p.hasNumber = False: p.unusual = "": p.hasText = False
     p.ifDepth = 0: p.external = "": p.errorText = False: p.sign = ""
-    ReDim stackIf(1 To 16)
+    ReDim stackFn(0 To 16)                                  ' per open bracket: which function, which argument
+    ReDim stackArg(0 To 16)
+    ReDim mVars(1 To 8)
+    mVarCount = 0
     n = Len(f)
     ch = Mid$(f, 2, 1)
     If ch = "+" Or ch = "-" Then p.sign = ch
@@ -144,7 +161,11 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
                 i = k + 1
                 GoTo NextToken
             End If
-            If ownTable > 0 Then AddTableRef p, ownTable, Mid$(f, i + 1, j - i - 2)
+            If stackFn(depth) = FN_LAMBDA And NextChar(f, j) = "," Then
+                AddVar Mid$(f, i + 1, j - i - 2), depth, True       ' LAMBDA(x, [optional], ...)
+            ElseIf ownTable > 0 Then
+                AddTableRef p, ownTable, Mid$(f, i + 1, j - i - 2)
+            End If
             i = j
 
         Case ch = "#"                                       ' an error typed in the formula
@@ -157,6 +178,9 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
             If Mid$(f, j, 1) = "!" Or Mid$(f, j, 1) = "?" Then j = j + 1
             If UCase$(Mid$(f, i, 5)) = "#REF!" Then p.hasRef = True
             i = j
+
+        Case ch = "." And Mid$(f, i - 1, 1) = ":"           ' trim reference to something other than a cell
+            i = i + 1
 
         Case ch Like "[0-9]" Or (ch = "." And Mid$(f, i + 1, 1) Like "[0-9]")
             j = i
@@ -194,14 +218,30 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
 
         Case ch = "("
             depth = depth + 1
-            If depth > UBound(stackIf) Then ReDim Preserve stackIf(1 To depth * 2)
-            stackIf(depth) = False
+            If depth > UBound(stackFn) Then
+                ReDim Preserve stackFn(0 To depth * 2)
+                ReDim Preserve stackArg(0 To depth * 2)
+            End If
+            stackFn(depth) = 0: stackArg(depth) = 1
             i = i + 1
 
         Case ch = ")"
             If depth > 0 Then
-                If stackIf(depth) Then ifNow = ifNow - 1
+                If stackFn(depth) = FN_IF Then ifNow = ifNow - 1
+                DropVars depth
                 depth = depth - 1
+            End If
+            i = i + 1
+
+        Case ch = "{" Or ch = "}"                           ' {1,2,3}: these commas do not separate arguments
+            inBraces = (ch = "{")
+            i = i + 1
+
+        Case ch = ","
+            If Not inBraces Then
+                stackArg(depth) = stackArg(depth) + 1
+                ' LET(name, value, name, value, ..., result): after a value, its name can be used.
+                If stackFn(depth) = FN_LET And stackArg(depth) Mod 2 = 1 Then StartVars depth
             End If
             i = i + 1
 
@@ -211,7 +251,7 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
             ' A bare R or C would be the formula's own row or column, which it cannot use without
             ' going round in circles. In practice it is a variable: LAMBDA(c, AVERAGE(c)).
             If j = i + 1 And Not qualified Then
-                If Mid$(f, j, 1) <> ":" Then j = 0          ' nested: VBA always evaluates both sides of And
+                If Mid$(f, TrimDot(f, j), 1) <> ":" Then j = 0      ' nested: VBA always evaluates both sides of And
             End If
             If j > 0 Then                                   ' a cell, range or spilled range
                 r.sheetA = shA: r.sheetB = shB
@@ -220,10 +260,13 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
                     j = j + 1
                 Else
                     r.kind = REF_RANGE
+                    j = TrimDot(f, j)                       ' A1:.A9, A1.:A9, A1.:.A9 mean A1:A9 without its blank ends
                     If Mid$(f, j, 1) = ":" Then
                         Dim q As TRef
                         q = blank
-                        k = ReadCell(f, j + 1, q)
+                        k = j + 1
+                        If Mid$(f, k, 1) = "." Then k = k + 1
+                        k = ReadCell(f, k, q)
                         If k > 0 Then
                             r.r2 = q.r2: r.r2Rel = q.r2Rel: r.c2 = q.c2: r.c2Rel = q.c2Rel
                             j = k
@@ -242,6 +285,7 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
                 Loop
                 w = Mid$(f, i, j - i)
                 ch = Mid$(f, j, 1)
+                If ch = ":" And Len(w) > 1 And Right$(w, 1) = "." Then w = Left$(w, Len(w) - 1)     ' Rate.:B9
                 isSpan = False                              ' asked on its own: SheetSpan changes w, and VBA
                 If ch = ":" And Not qualified Then isSpan = SheetSpan(f, j, w, k)    ' would call it inside any And
                 If ch = "!" Then                            ' Sheet1!
@@ -256,12 +300,21 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
                     GoTo NextToken
                 ElseIf ch = "(" Then
                     depth = depth + 1
-                    If depth > UBound(stackIf) Then ReDim Preserve stackIf(1 To depth * 2)
-                    stackIf(depth) = (UCase$(w) = "IF")
-                    If stackIf(depth) Then
+                    If depth > UBound(stackFn) Then
+                        ReDim Preserve stackFn(0 To depth * 2)
+                        ReDim Preserve stackArg(0 To depth * 2)
+                    End If
+                    stackArg(depth) = 1
+                    Select Case UCase$(w)
+                        Case "IF": stackFn(depth) = FN_IF
+                        Case "LET": stackFn(depth) = FN_LET
+                        Case "LAMBDA": stackFn(depth) = FN_LAMBDA
+                        Case Else: stackFn(depth) = 0
+                    End Select
+                    If stackFn(depth) = FN_IF Then
                         ifNow = ifNow + 1
                         If ifNow > p.ifDepth Then p.ifDepth = ifNow
-                    Else
+                    ElseIf Not IsVar(w) Then                ' a variable can hold a LAMBDA: LET(f, LAMBDA(...), f(1))
                         k = FindName(w, ownSheet, shA)
                         If k > 0 Then AddNameRef p, k, True
                     End If
@@ -272,6 +325,11 @@ Public Sub ParseFormula(ByVal f As String, ByVal ownSheet As Long, ByVal ownTabl
                     j = SkipBrackets(f, i)
                     p.hasRef = True
                     If k > 0 Then AddTableRef p, k, Mid$(f, i + 1, j - i - 2)
+                    i = j
+                ElseIf Not qualified And Declares(stackFn(depth), stackArg(depth), NextChar(f, j)) Then
+                    AddVar w, depth, (stackFn(depth) = FN_LAMBDA)
+                    i = j
+                ElseIf Not qualified And IsVar(w) Then      ' a variable, even if a name has the same spelling
                     i = j
                 Else
                     If UCase$(w) <> "TRUE" And UCase$(w) <> "FALSE" Then
@@ -310,6 +368,63 @@ Private Function IsWordChar(ByVal ch As String) As Boolean
         Case 0 To 127: IsWordChar = False
         Case Else: IsWordChar = True                        ' accented and Greek letters
     End Select
+End Function
+
+' Is a word here the NAME of a variable? In LAMBDA(x, y, body) and LET(x, 1, y, 2, body) such a word is
+' followed by a comma; the body is last, so it never is. In LET they are the 1st, 3rd, 5th ... arguments.
+Private Function Declares(ByVal fn As Long, ByVal arg As Long, ByVal nextCh As String) As Boolean
+    If nextCh <> "," Then Exit Function
+    Declares = (fn = FN_LAMBDA) Or (fn = FN_LET And arg Mod 2 = 1)
+End Function
+
+Private Sub AddVar(ByVal w As String, ByVal depth As Long, ByVal live As Boolean)
+    mVarCount = mVarCount + 1
+    If mVarCount > UBound(mVars) Then ReDim Preserve mVars(1 To mVarCount * 2)
+    mVars(mVarCount).name = LCase$(w)
+    mVars(mVarCount).depth = depth
+    mVars(mVarCount).live = live
+End Sub
+
+Private Function IsVar(ByVal w As String) As Boolean
+    Dim n As Long
+    w = LCase$(w)
+    For n = mVarCount To 1 Step -1
+        If mVars(n).live Then
+            If mVars(n).name = w Then IsVar = True: Exit Function
+        End If
+    Next n
+End Function
+
+Private Sub StartVars(ByVal depth As Long)
+    Dim n As Long
+    For n = mVarCount To 1 Step -1
+        If mVars(n).depth < depth Then Exit For
+        mVars(n).live = True
+    Next n
+End Sub
+
+' The closing bracket ends the variables declared inside it.
+Private Sub DropVars(ByVal depth As Long)
+    Do While mVarCount > 0
+        If mVars(mVarCount).depth < depth Then Exit Do
+        mVarCount = mVarCount - 1
+    Loop
+End Sub
+
+' The first character from i on that is not a space or a line break.
+Private Function NextChar(ByVal f As String, ByVal i As Long) As String
+    Do While i <= Len(f)
+        NextChar = Mid$(f, i, 1)
+        If NextChar <> " " And NextChar <> vbLf And NextChar <> vbCr Then Exit Function
+        i = i + 1
+    Loop
+    NextChar = ""
+End Function
+
+' Skips the dot of the ".:" in A1.:A9; otherwise the position is unchanged.
+Private Function TrimDot(ByVal f As String, ByVal i As Long) As Long
+    TrimDot = i
+    If Mid$(f, i, 2) = ".:" Then TrimDot = i + 1
 End Function
 
 ' Position just after the closing quote; a doubled quote inside is a literal one.
@@ -361,7 +476,7 @@ Private Function ReadCell(ByVal f As String, ByVal i As Long, ByRef r As TRef) A
         r.c1 = v: r.c1Rel = rel: r.c2 = v: r.c2Rel = rel
         hasC = True
     End If
-    If IsWordChar(Mid$(f, i, 1)) Or Mid$(f, i, 1) = "(" Or Mid$(f, i, 1) = "!" Then Exit Function
+    If TrimDot(f, i) = i And IsWordChar(Mid$(f, i, 1)) Or Mid$(f, i, 1) = "(" Or Mid$(f, i, 1) = "!" Then Exit Function
     If Not hasC Then r.whole = True: r.c1 = 1: r.c2 = MAX_COL
     If Not hasR Then r.whole = True: r.r1 = 1: r.r2 = MAX_ROW
     ReadCell = i

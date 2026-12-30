@@ -262,8 +262,38 @@ def main(xlam):
         check("cells cannot call the analysis", all(g in ("#NAME?", "", "0", "#VALUE!") for g in got), got)
         probe.Close(False)
 
-        # ---- empty workbook, protected sheet
         wb.Close(False)
+
+        # ---- newer syntax: trim references, and LET / LAMBDA variables spelled like a workbook name
+        v = xl.Workbooks.Add()
+        while v.Worksheets.Count < 2:
+            v.Worksheets.Add()
+        calc, inp = v.Worksheets(1), v.Worksheets(2)
+        calc.Name, inp.Name = "Calc", "In"
+        inp.Range("A1:P5").Value = 3
+        for nm, col in (("tax", "J"), ("fee", "K"), ("rate", "L"), ("fx", "M"), ("opt", "N"), ("cap", "O"), ("late", "P")):
+            v.Names.Add(nm, f"=In!${col}$1")
+        v.Names.Add("AddFee", "=LAMBDA(fee,fee+1)")
+        for i, f in enumerate((
+                "=SUM(In!A1:.A5)", "=SUM(In!$B$1:.$B$5)", "=SUM(In!C1.:C5)", "=SUM(In!D1.:.D5)", "=SUM(In!E:.E)",
+                "=SUM(In!F.:.F)", "=LET(tax,2,tax*In!G1)", "=AddFee(In!G2)", "=LET(rate,rate*2,rate)",
+                "=LET(fx,LAMBDA(a,a+1),fx(In!G3))", "=LAMBDA(a,[opt],a+IF(ISOMITTED(opt),0,opt))(In!G4)",
+                "=LET(a,SUM({1,2,3}),cap,4,a+cap)", "=LET( late , 2, late)+late"), 1):
+            calc.Range(f"A{i * 2}").Formula2 = f
+        analyze(v, "newer syntax")
+        used = cells("Used inputs", "In")
+        for cols, what in (("A", "A1:.A5"), ("B", "$B$1:.$B$5"), ("C", "C1.:C5"), ("D", "D1.:.D5"), ("E", "E:.E"), ("F", "F.:.F")):
+            check(f"trim reference {what}: all five cells are used", {f"{cols}{r}" for r in range(1, 6)} <= used, sorted(used))
+        for cell, what in (("J1", "a LET variable"), ("K1", "a LAMBDA parameter in a name"), ("M1", "a variable holding a LAMBDA"),
+                           ("N1", "an optional parameter"), ("O1", "a LET variable after an array constant")):
+            check(f"{what} hides the workbook name with the same spelling", cell not in used, sorted(used))
+        check("a LET variable's own value can still use the name", "L1" in used)
+        check("after the LET closes, the name is the workbook's again", "P1" in used)
+        check("the cells those formulas do use are found", {"G1", "G2", "G3", "G4"} <= used, sorted(used))
+        check("tie-outs agree (newer syntax)", all(t[3] == 0 for t in s.run(M + "Reconciliation")))
+        v.Close(False)
+
+        # ---- empty workbook, protected sheet
         e = xl.Workbooks.Add()
         analyze(e, "empty workbook")
         check("an empty workbook works", s.run(M + "CountOf", ID["Occupied cells"]) == 0)

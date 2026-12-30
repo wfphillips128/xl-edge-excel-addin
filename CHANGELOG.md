@@ -3,6 +3,13 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## Unreleased
+
+- Workbook Analysis: trim references (`A1:.A9`, `A1.:A9`, `A1.:.A9`) are read in full. Before,
+  only the first cell counted as used, so the others were wrongly listed as unused inputs.
+- Workbook Analysis: a LET or LAMBDA variable spelled like a workbook name is no longer
+  mistaken for that name, which marked the name's cells as used.
+
 ## 2.45 — 2026-12-29 · Workbook Analysis
 
 - **Formula Tools → Workbook Analysis...**: counts and lists what is in a workbook
