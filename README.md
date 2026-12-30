@@ -393,7 +393,7 @@ the ribbon:
   the lists; the whole workbook is still read, so an input used on another sheet
   is never called unused. Double-click a row to go to the cell, or **Export to
   Excel** for a report with tie-out checks. It changes nothing in the workbook.
-- **Formula Tools** (38 commands) — fill right/down, wrap with `ROUND` /
+- **Formula Tools** (39 commands) — fill right/down, wrap with `ROUND` /
   `IFERROR` / parentheses / sign-flip, convert to absolute or relative
   references, change `SUM` to `SUBTOTAL`, list a formula as text,
   trim/prefix/suffix text, a **Multiply or Divide Range** sub-menu (by 1000 or
