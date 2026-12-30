@@ -3,6 +3,15 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.45 — 2026-12-29 · Workbook Analysis
+
+- **Formula Tools → Workbook Analysis...**: counts and lists what is in a workbook
+  (warnings, sheets, links, formulas, inputs, names, formats) in one window. Tick one or
+  more worksheets to filter the lists; used and unused inputs are always judged over the
+  whole workbook. Double-click a row to go to the cell. **Export to Excel** writes a
+  report with tie-out checks to a new workbook. The analyzed workbook is not changed.
+- LAMBDA Solver windows: text that was bold by accident is now regular weight.
+
 ## 2.44 — 2026-12-27 · LAMBDA Solver
 
 - **Stat Tools → LAMBDA Solver...**: a Solver-style dialog that optimizes a model on the

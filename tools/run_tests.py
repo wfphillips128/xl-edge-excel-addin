@@ -5,15 +5,21 @@ each test in tools\tests. Prints one summary line per test.
 
     python tools\run_tests.py
 
+The builds run at the same time, and so do the tests that share nothing. The two that
+change Excel's add-in list in the registry run afterwards, one at a time.
+Set XLEDGE_DIST to keep the release builds out of ..\dist (files waiting to be handed out).
+
 Everything runs in its own hidden Excel. The updater tests snapshot and restore
 Excel's add-in list in the registry; nothing is installed into your AddIns folder.
 """
 import os, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 PROJECT = os.path.dirname(REPO)
 PY = sys.executable
+RELEASE_DIST = os.environ.get("XLEDGE_DIST") or os.path.join(PROJECT, "dist")
 TEST_DIST = os.path.join(PROJECT, "dist-test")
 NEWER_DIST = os.path.join(PROJECT, "dist-test-newer")
 
@@ -30,28 +36,39 @@ def step(label, args, env=None):
     return r.returncode == 0
 
 
+def together(*steps):
+    """Run independent steps at the same time (at most 4 hidden Excels); results in order."""
+    with ThreadPoolExecutor(4) as pool:
+        return list(pool.map(lambda s: step(*s), steps))
+
+
 def main():
     build = os.path.join(HERE, "build.py")
     tests = os.path.join(HERE, "tests")
-    ok = all([
-        step("release build, both editions", [build]),
-        step("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
-        step("test build pretending to be 2.45 (updater)", [build, "--edition", "main"],
-             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.45"}),
-    ])
+    ok = all(together(
+        ("release build, both editions", [build], {"XLEDGE_DIST": RELEASE_DIST}),
+        ("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
+        ("test build pretending to be 2.46 (updater)", [build, "--edition", "main"],
+             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.46"}),
+    ))
     if not ok:
         print("builds failed - tests not run")
         return 1
-    results = [
-        step("release hardening (no hooks, no cell access)", [os.path.join(tests, "test_release_hardening.py")]),
-        step("SHA-256 vs hashlib", [os.path.join(tests, "test_sha256.py")]),
+    test_xlam = os.path.join(TEST_DIST, "main", "XL Edge.xlam")
+    results = together(
+        ("LAMBDA Solver (LP, compiler, live formula)", [os.path.join(tests, "test_solver.py"), test_xlam]),
+        ("Workbook Analysis", [os.path.join(tests, "test_analysis.py"), test_xlam]),
+        ("Workbook Analysis, Company edition", [os.path.join(tests, "test_analysis.py"),
+             os.path.join(TEST_DIST, "company", "XL Edge - Company.xlam")]),
+        ("release hardening (no hooks, no cell access)", [os.path.join(tests, "test_release_hardening.py"),
+             os.path.join(RELEASE_DIST, "main", "XL Edge.xlam")]),
+        ("SHA-256 vs hashlib", [os.path.join(tests, "test_sha256.py")]),
+        ("Export / Import My Settings round trip", [os.path.join(tests, "test_settings_transfer.py")]),
+        ("Formula Problems", [os.path.join(tests, "test_problems.py")]),
+    ) + [
         step("updater end to end (local feed)", [os.path.join(tests, "test_update.py"),
-             os.path.join(TEST_DIST, "main", "XL Edge.xlam"), os.path.join(NEWER_DIST, "main", "XL Edge.xlam")]),
+             test_xlam, os.path.join(NEWER_DIST, "main", "XL Edge.xlam")]),
         step("upgrade from hand-built 2.41, editions kept apart", [os.path.join(tests, "test_takeover.py")]),
-        step("Export / Import My Settings round trip", [os.path.join(tests, "test_settings_transfer.py")]),
-        step("Formula Problems", [os.path.join(tests, "test_problems.py")]),
-        step("LAMBDA Solver (LP, compiler, live formula)", [os.path.join(tests, "test_solver.py"),
-             os.path.join(TEST_DIST, "main", "XL Edge.xlam")]),
     ]
     print("\nALL TESTS PASSED" if all(results) else f"\n{results.count(False)} TEST(S) FAILED")
     return 0 if all(results) else 1

@@ -4,19 +4,19 @@
    "scanner": "mraptor",
    "rule": "SUSPICIOUS:AWX",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:ce73c2623ed9c16fd1317750edc616a88af1b17a33c0188158c91e81566b83f0",
+   "sha256": "code:71ad9856380ac53a45407d0f4242fd8521d2653da1167d8318b1874f728eb32a",
    "reason": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written only on an export the user asks for (SaveAs, ADODB.Stream), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, ADODB.Stream, vbscript.regexp, htmlfile) and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-22"
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBA Stomping",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:ce73c2623ed9c16fd1317750edc616a88af1b17a33c0188158c91e81566b83f0",
+   "sha256": "code:71ad9856380ac53a45407d0f4242fd8521d2653da1167d8318b1874f728eb32a",
    "reason": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-22"
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
@@ -215,6 +215,42 @@
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
    "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmWorkbookAnalysis.frm",
+   "sha256": "5498fffcda27d73fe0870fcc1eea05239bb99f4aee2e8ac942dbc1732fe8c2c0",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmWorkbookAnalysis.frm",
+   "sha256": "5498fffcda27d73fe0870fcc1eea05239bb99f4aee2e8ac942dbc1732fe8c2c0",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:lstSheets_Change",
+   "path": "src/forms/frmWorkbookAnalysis.frm",
+   "sha256": "5498fffcda27d73fe0870fcc1eea05239bb99f4aee2e8ac942dbc1732fe8c2c0",
+   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/forms/frmWorkbookAnalysis.frm",
+   "sha256": "5498fffcda27d73fe0870fcc1eea05239bb99f4aee2e8ac942dbc1732fe8c2c0",
+   "reason": "False positive: the word appears inside messages and form text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
@@ -526,19 +562,19 @@
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modProblems.bas",
-   "sha256": "5e6fe909f7973147a12aade39028598b3f26710fefa28aa036c7d5b4862110ef",
+   "sha256": "c0d21fb30992a43bd3696d21a4c0ff6bdf735e1dac5882b0fb3f00f0b95e7acf",
    "reason": "Chr$() builds column letters (A, B, ... AA) for the cell addresses Formula Problems lists.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modProblems.bas",
-   "sha256": "5e6fe909f7973147a12aade39028598b3f26710fefa28aa036c7d5b4862110ef",
+   "sha256": "c0d21fb30992a43bd3696d21a4c0ff6bdf735e1dac5882b0fb3f00f0b95e7acf",
    "reason": "False positive: the word appears in the message \"Open a workbook first.\"",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
@@ -866,21 +902,39 @@
   },
   {
    "scanner": "olevba",
-   "rule": "Suspicious:binary",
+   "rule": "Suspicious:open",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "7a728eb92c326257378276ef1345162b92c25a0058891a3b619a6e9026b32fc6",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"integer and binary cells\", a kind of Solver constraint). No binary file is read or written here.",
+   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-22"
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "7a728eb92c326257378276ef1345162b92c25a0058891a3b619a6e9026b32fc6",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"These solvers run as Excel formulas\"). No Run statement or way to start a program.",
+   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"nothing in it is run\"). No Run statement or way to start a program.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-22"
+   "expires": "2027-12-24"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:windows",
+   "path": "src/modules/modWhatsNew.bas",
+   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"LAMBDA Solver windows\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modWorkbookAnalysis.bas",
+   "sha256": "826fa90a77f14a5f0d2c3512560989eaab8941dd823579dba55658b30790e9b8",
+   "reason": "False positive: the word appears in the message \"Open a workbook first.\" and in comments. modWorkbookAnalysis reads the active workbook and opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-24"
   },
   {
    "scanner": "olevba",

@@ -35,35 +35,26 @@ End Sub
 ' BEGIN GENERATED (tools\release.py)
 Public Function WhatsNewText() As String
     Dim s As String
-    s = s & "XL Edge 2.44: LAMBDA Solver" & vbCrLf
+    s = s & "XL Edge 2.45: Workbook Analysis" & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "New: Stat Tools > LAMBDA Solver..." & vbCrLf
-    s = s & "A Solver-style dialog that optimizes a model on your sheet with the free Solver LAMBDAs: Excel LAMBDA functions, written from scratch, that do the jobs of Excel's Solver add-in." & vbCrLf
+    s = s & "New: Formula Tools > Workbook Analysis..." & vbCrLf
+    s = s & "One window that counts and lists what is in the active workbook, so you can find your way around a file you did not build, or check your own before you send it." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "* The same layout as Excel's Solver: Set Objective, Max / Min / Value Of, By Changing Variable Cells and Subject to the Constraints, with <=, =, >=, int and bin constraints and ""Ma"
-    s = s & "ke Unconstrained Variables Non-Negative""." & vbCrLf
-    s = s & "* Four methods." & vbCrLf
-    s = s & "  * Smooth Nonlinear (augmented Lagrangian with quasi-Newton steps) for smooth problems. Use Smooth Nonlinear where Excel Solver would use GRG Nonlinear." & vbCrLf
-    s = s & "  * Simplex LP for linear problems, with branch and bound for integer and binary cells." & vbCrLf
-    s = s & "  * Evolutionary (differential evolution) for non-smooth problems. Give every variable cell an upper and a lower bound." & vbCrLf
-    s = s & "  * Nelder-Mead for small non-smooth problems." & vbCrLf
-    s = s & "* It reads and writes Excel Solver's own model. A sheet already set up in Excel's Solver opens filled in, and a model saved here still opens in Excel's Solver." & vbCrLf
-    s = s & "* Options on three tabs, All Methods, Smooth Nonlinear and Evolutionary: precision, convergence, derivatives, multistart, population size, random seed, integer optimality and more." & vbCrLf
-    s = s & "* Keep Solver Solution or Restore Original Values, as in Excel's Solver. Nothing in your workbook changes until you choose." & vbCrLf
-    s = s & "* Insert a live formula. Tick ""Also insert a live formula"" in the results box and pick a cell. XL Edge writes one formula there that solves the model again whenever its inputs chan"
-    s = s & "ge, and spills the status, objective and solution. The Solver functions it needs are added to the workbook, so it keeps working without XL Edge." & vbCrLf
-    s = s & "" & vbCrLf
-    s = s & "How a cell model becomes a formula" & vbCrLf
-    s = s & "XL Edge reads the formulas between your variable cells and the objective and constraint cells, and turns them into one LAMBDA. Cells that do not depend on the variables, such as pr"
-    s = s & "ices or rates, stay as ordinary references, so the result follows them. It explains, rather than guesses, when a model cannot be turned into a formula:" & vbCrLf
-    s = s & "* the model uses OFFSET, INDIRECT or a random function;" & vbCrLf
-    s = s & "* a function that needs a real range, such as SUMIF or COUNTIF, is given cells that change with the variables;" & vbCrLf
-    s = s & "* the formula would be longer than Excel's 8,192-character limit (roughly 100 to 200 formula cells, depending on their length)." & vbCrLf
+    s = s & "* 54 items, each with a count: warnings, hidden sheets, links and connections; formulas with errors, inconsistent formulas, numbers typed inside formulas, formulas that use blank, "
+    s = s & "hidden or text cells; inputs that nothing uses; names, formats, comments and more." & vbCrLf
+    s = s & "* Choose the worksheets. Tick one or more, or use All and This one. The filter changes what is listed. The whole workbook is still read, so an input used only on another sheet is n"
+    s = s & "ever called unused." & vbCrLf
+    s = s & "* Double-click a row to go to the cell. The window stays open while you work." & vbCrLf
+    s = s & "* Export to Excel writes the results to a new workbook: a summary, tie-out checks with live formulas, and a sheet for each item that found something." & vbCrLf
+    s = s & "* Your workbook is not changed, and nothing in it is run." & vbCrLf
     s = s & "" & vbCrLf
     s = s & "Good to know" & vbCrLf
-    s = s & "* These solvers run as Excel formulas, so they are slower than Excel's Solver. They suit models with up to a few dozen variable cells." & vbCrLf
-    s = s & "* XL Edge carries Solver LAMBDAs version 0.9.2. It always scales the constraints, so models with very small numbers, such as a portfolio variance of 0.0003, solve fully even with U"
-    s = s & "se Automatic Scaling turned off." & vbCrLf
+    s = s & "* Cells filled by a spilled or array formula are counted on their own, not as typed inputs." & vbCrLf
+    s = s & "* Very large files have limits: 5 million cells on a sheet, 8 million in the workbook, and 10,000 listed rows for each item on each sheet. A warning tells you when one is reached." & vbCrLf
+    s = s & "* The results are a snapshot. After changes, choose Analyze again." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "Also changed" & vbCrLf
+    s = s & "* LAMBDA Solver windows: text that was bold by accident is now regular weight." & vbCrLf
     WhatsNewText = s
 End Function
 ' END GENERATED

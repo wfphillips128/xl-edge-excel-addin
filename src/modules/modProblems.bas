@@ -225,7 +225,7 @@ Public Function HardCodedNumbers(ByVal f As String) As String
             ' A number glued to a letter, $ or ! is part of a reference (A1, $B$3, Sheet2!C4);
             ' one followed by ":" or a letter is a row/column range (1:1) or a name.
             If Not (prev Like "[A-Za-z$!_]") And Not (Mid$(f, i, 1) Like "[A-Za-z:!_(]") Then
-                If InStr(IGNORE_NUMBERS, "|" & tok & "|") = 0 Then
+                If Not IsEverydayNumber(tok) Then
                     If InStr("," & out & ",", "," & tok & ",") = 0 Then out = out & IIf(Len(out) > 0, ", ", "") & tok
                 End If
             End If
@@ -239,6 +239,11 @@ Public Function HardCodedNumbers(ByVal f As String) As String
         End If
     Loop
     HardCodedNumbers = out
+End Function
+
+' Numbers too common in formulas to be worth flagging (shared with Workbook Analysis).
+Public Function IsEverydayNumber(ByVal tok As String) As Boolean
+    IsEverydayNumber = (InStr(IGNORE_NUMBERS, "|" & tok & "|") > 0)
 End Function
 
 ' A formula that reads another workbook. Uses Excel's own list of linked files,
@@ -260,7 +265,7 @@ Private Function ExternalFileNames(ByVal wb As Workbook) As Variant
     ExternalFileNames = wb.LinkSources(xlExcelLinks)          ' Empty when there are none
 End Function
 
-Private Function LooksNumeric(ByVal s As String) As Boolean
+Public Function LooksNumeric(ByVal s As String) As Boolean
     Dim t As String
     t = Trim$(s)
     If Len(t) = 0 Or Len(t) > 30 Then Exit Function
@@ -290,7 +295,7 @@ End Function
 
 ' An Excel error value cannot be converted with CLng (Type mismatch); it can be
 ' compared with CVErr(code).
-Private Function ErrorText(ByVal e As Variant) As String
+Public Function ErrorText(ByVal e As Variant) As String
     Dim codes As Variant, names As Variant, k As Long
     codes = Array(2007, 2042, 2029, 2000, 2036, 2023, 2015, 2045, 2047, 2043, 2046, 2048, 2049, 2050)
     names = Array("#DIV/0!", "#N/A", "#NAME?", "#NULL!", "#NUM!", "#REF!", "#VALUE!", "#SPILL!", _
@@ -304,7 +309,7 @@ Private Function ErrorText(ByVal e As Variant) As String
     ErrorText = "error value"
 End Function
 
-Private Function ColumnLetters(ByVal c As Long) As String
+Public Function ColumnLetters(ByVal c As Long) As String
     Dim s As String
     Do While c > 0
         s = Chr$(65 + (c - 1) Mod 26) & s

@@ -32,7 +32,7 @@ def main():
     ap.add_argument("--edition", choices=["main", "company"], default="main")
     ap.add_argument("--draft", action="store_true")
     a = ap.parse_args()
-    out_dir = os.path.join(PROJECT, "dist", a.edition)
+    out_dir = os.path.join(os.environ.get("XLEDGE_DIST") or os.path.join(PROJECT, "dist"), a.edition)
     os.makedirs(out_dir, exist_ok=True)
     findings = os.path.join(out_dir, "security-findings.json")
     if a.edition == "main":

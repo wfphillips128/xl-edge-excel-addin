@@ -18,13 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 SRC = os.path.join(REPO, "src")
 sys.path.insert(0, HERE)
-from build import to_cp1252, document_body      # noqa: E402  the build's own import rules
-
-
-def _pids():
-    out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                          "(Get-Process EXCEL -ErrorAction SilentlyContinue).Id"], capture_output=True, text=True).stdout
-    return {int(x) for x in out.split()}
+from build import to_cp1252, document_body, own_pid      # noqa: E402  the build's own import rules
 
 
 class VbaSession:
@@ -44,9 +38,8 @@ class VbaSession:
         import win32com.client as win32
         pythoncom.CoInitialize()
         self.tmp = tempfile.mkdtemp(prefix="xle-vbatest-")
-        before = _pids()
         self.xl = win32.DispatchEx("Excel.Application")
-        self.pids = _pids() - before
+        self.pids = own_pid(self.xl)
         self._done = False
         threading.Thread(target=self._dog, daemon=True).start()
         self.xl.Visible = False

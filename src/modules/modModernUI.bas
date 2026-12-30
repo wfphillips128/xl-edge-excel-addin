@@ -39,10 +39,15 @@ Public Sub StyleForm(ByVal frm As Object)
     frm.Font.Size = UI_FONT_SIZE
 End Sub
 
-Private Sub StyleFont(ByVal f As Object, Optional ByVal isBold As Boolean, Optional ByVal fontSize As Single = 0)
+' Each control gets a font object of its OWN. Controls created in code share one with their
+' form, so setting Bold on one label used to make every other control bold as well.
+Private Sub StyleFont(ByVal c As Object, Optional ByVal isBold As Boolean, Optional ByVal fontSize As Single = 0)
+    Dim f As stdole.StdFont
+    Set f = New stdole.StdFont
     f.name = UI_FONT
     f.Size = IIf(fontSize > 0, fontSize, UI_FONT_SIZE)
     f.bold = isBold
+    Set c.Font = f
 End Sub
 
 ' host: the form (Me) or a Frame on it.
@@ -59,7 +64,7 @@ Public Function AddLabel(ByVal host As Object, ByVal nm As String, ByVal caption
         .ForeColor = IIf(muted, UI_MUTED, UI_TEXT)
         .WordWrap = True
     End With
-    StyleFont c.Font, isBold, fontSize
+    StyleFont c, isBold, fontSize
     Set AddLabel = c
 End Function
 
@@ -76,7 +81,7 @@ Public Function AddText(ByVal host As Object, ByVal nm As String, _
         .ForeColor = UI_TEXT
         .BackColor = UI_BACK
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddText = c
 End Function
 
@@ -96,7 +101,7 @@ Public Function AddCombo(ByVal host As Object, ByVal nm As String, _
             .AddItem CStr(it)
         Next it
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddCombo = c
 End Function
 
@@ -111,7 +116,7 @@ Public Function AddCheck(ByVal host As Object, ByVal nm As String, ByVal caption
         .ForeColor = UI_TEXT
         .SpecialEffect = FM_EFFECT_FLAT
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddCheck = c
 End Function
 
@@ -128,7 +133,7 @@ Public Function AddOption(ByVal host As Object, ByVal nm As String, ByVal captio
         .ForeColor = UI_TEXT
         .SpecialEffect = FM_EFFECT_FLAT
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddOption = c
 End Function
 
@@ -145,7 +150,7 @@ Public Function AddList(ByVal host As Object, ByVal nm As String, _
         .ForeColor = UI_TEXT
         .BackColor = UI_BACK
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddList = c
 End Function
 
@@ -163,7 +168,7 @@ Public Function AddPanel(ByVal host As Object, ByVal nm As String, _
         .SpecialEffect = FM_EFFECT_FLAT
         .BackColor = IIf(tinted, UI_PANEL, UI_BACK)
     End With
-    StyleFont c.Font
+    StyleFont c
     Set AddPanel = c
 End Function
 
@@ -185,7 +190,7 @@ Public Function AddFlatButton(ByVal host As Object, ByVal form As Object, ByVal 
         .BorderStyle = FM_BORDER_SINGLE
         .SpecialEffect = FM_EFFECT_FLAT
     End With
-    StyleFont lbl.Font, primary
+    StyleFont lbl, primary
     Set b = New clsFlatButton
     b.Init lbl, form, key, primary
     Set AddFlatButton = b

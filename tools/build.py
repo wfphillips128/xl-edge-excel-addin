@@ -176,11 +176,11 @@ def ribbon_xml(cfg):
 
 
 # ------------------------------------------------------------------ Excel helpers
-def excel_pids():
-    out = subprocess.run(["powershell", "-NoProfile", "-Command",
-                          "(Get-Process EXCEL -ErrorAction SilentlyContinue).Id"],
-                         capture_output=True, text=True).stdout
-    return {int(x) for x in out.split()}
+def own_pid(xl):
+    """The process of THIS Excel, read from its own window. Comparing process lists
+    before and after would also pick up an Excel that someone else starts meanwhile."""
+    import win32process
+    return {win32process.GetWindowThreadProcessId(xl.Hwnd)[1]}
 
 
 def put_cell(cell, formula, value, numberformat):
@@ -263,9 +263,8 @@ def build_in_excel(cfg, files, tmp, out_xlsm, out_xlam):
     import pythoncom
     import win32com.client as win32
     pythoncom.CoInitialize()
-    before = excel_pids()
     xl = win32.DispatchEx("Excel.Application")
-    pids = excel_pids() - before
+    pids = own_pid(xl)
     done = {"flag": False}
 
     def watchdog():

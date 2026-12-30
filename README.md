@@ -386,7 +386,14 @@ the ribbon:
   financial-formatting presets, font/colour/fill toggles, indent handling,
   remove empty rows & columns, strip special formatting, set row heights /
   column widths across a selection or the whole sheet, and more.
-- **Formula Tools** (37 commands) — fill right/down, wrap with `ROUND` /
+- **Workbook Analysis** (in Formula Tools) — one window that lists what is in a
+  workbook: warnings, hidden sheets, links, every kind of formula (errors,
+  inconsistent, typed numbers, references to blank cells…), inputs nothing uses,
+  names and formats, each with its count. Tick one or more worksheets to filter
+  the lists; the whole workbook is still read, so an input used on another sheet
+  is never called unused. Double-click a row to go to the cell, or **Export to
+  Excel** for a report with tie-out checks. It changes nothing in the workbook.
+- **Formula Tools** (38 commands) — fill right/down, wrap with `ROUND` /
   `IFERROR` / parentheses / sign-flip, convert to absolute or relative
   references, change `SUM` to `SUBTOTAL`, list a formula as text,
   trim/prefix/suffix text, a **Multiply or Divide Range** sub-menu (by 1000 or
@@ -399,7 +406,7 @@ the ribbon:
 <table>
 <tr>
 <td width="50%" valign="top"><img src="xl-edge-format-tools.png" alt="The Format Tools menu: formula bar, gridline, speak-cells and unmerge commands; number-scale and date toggles and financial formatting presets; font, colour, fill and indent toggles; remove empty rows and columns, borders, custom styles and special formatting; and row-height / column-width commands"></td>
-<td width="50%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: find formula problems, fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, change signs, SUM to SUBTOTAL, absolute and relative refs, exact copy, blanks and text trim / prefix / suffix commands, the Multiply or Divide Range and Change Case of Text sub-menus, copy sheets without formulas, remove formulas and shrink file"></td>
+<td width="50%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: find formula problems, workbook analysis, fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, change signs, SUM to SUBTOTAL, absolute and relative refs, exact copy, blanks and text trim / prefix / suffix commands, the Multiply or Divide Range and Change Case of Text sub-menus, copy sheets without formulas, remove formulas and shrink file"></td>
 </tr>
 <tr>
 <td align="center"><em>Format Tools</em></td>
