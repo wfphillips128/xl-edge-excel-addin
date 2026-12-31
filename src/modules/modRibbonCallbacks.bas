@@ -42,6 +42,10 @@ Public Sub ShowWorkbookAnalysis(control As IRibbonControl)
     modWorkbookAnalysis.UI_ShowWorkbookAnalysis
 End Sub
 
+Public Sub ShowModelMap(control As IRibbonControl)
+    modModelMap.UI_ShowModelMap
+End Sub
+
 Public Sub ShowLambdaSolver(control As IRibbonControl)
     modSolverUI.UI_ShowLambdaSolver
 End Sub

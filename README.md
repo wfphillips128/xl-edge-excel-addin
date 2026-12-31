@@ -393,7 +393,14 @@ the ribbon:
   the lists; the whole workbook is still read, so an input used on another sheet
   is never called unused. Double-click a row to go to the cell, or **Export to
   Excel** for a report with tie-out checks. It changes nothing in the workbook.
-- **Formula Tools** (39 commands) — fill right/down, wrap with `ROUND` /
+- **Model Map** (in Formula Tools) — draws each worksheet as a map of its
+  formulas: copied from the left, from above or both, new, or repeated from
+  elsewhere on the sheet. Dynamic arrays are marked with the range they fill.
+  Formulas and typed numbers that break a pattern stand out and are listed, most
+  important first, with a review checklist and statistics on distinct formulas
+  and blocks. It writes to a new workbook, or paints the model in colors you can
+  remove again. Double-click a map cell to go to that cell in the model.
+- **Formula Tools** (40 commands) — fill right/down, wrap with `ROUND` /
   `IFERROR` / parentheses / sign-flip, convert to absolute or relative
   references, change `SUM` to `SUBTOTAL`, list a formula as text,
   trim/prefix/suffix text, a **Multiply or Divide Range** sub-menu (by 1000 or

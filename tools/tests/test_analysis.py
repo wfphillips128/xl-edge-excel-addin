@@ -293,6 +293,40 @@ def main(xlam):
         check("tie-outs agree (newer syntax)", all(t[3] == 0 for t in s.run(M + "Reconciliation")))
         v.Close(False)
 
+        # ---- names: a LAMBDA is read, never evaluated (evaluating it marks the workbook as changed)
+        ex = s.open_copy(os.path.join(PROJECT, "xl-edge", "docs", "guides", "XL-Edge-Example-Bootstrap.xlsx"))
+        ex.Saved = True
+        analyze(ex, "workbook full of LAMBDA names")
+        check("a workbook with LAMBDA names is not marked as changed", ex.Saved)
+        ex.Close(False)
+        nb = xl.Workbooks.Add()
+        w1 = nb.Worksheets(1)
+        w1.Name = "Sales (2)"
+        w1.Range("A1:A9").Value = 1
+        nb.Names.Add("plain", "='Sales (2)'!$A$1")
+        nb.Names.Add("dyn", "=OFFSET('Sales (2)'!$A$3,0,0,3,1)")
+        w1.Range("C1").Formula2 = "=plain+SUM(dyn)"
+        analyze(nb, "names on a sheet with brackets")
+        check("a plain name and an OFFSET name still find their cells", cells("Used inputs", "Sales (2)") == {"A1", "A3", "A4", "A5"}, cells("Used inputs", "Sales (2)"))
+        nb.Close(False)
+
+        # ---- a What-If data table: only its results are filled by it (Excel's array includes the inputs)
+        dt = xl.Workbooks.Add()
+        w1 = dt.Worksheets(1)
+        w1.Name = "T"
+        w1.Range("A1").Value = 2
+        w1.Range("B1").Formula = "=A1*3"
+        for r in (2, 3, 4):
+            w1.Cells(r, 1).Value = r * 10
+        w1.Range("A1:B4").Table(None, w1.Range("A1"))
+        analyze(dt, "data table")
+        check("data table: its inputs are typed numbers, and used", cells("Typed numbers and dates", "T") == {"A1", "A2", "A3", "A4"}
+              and cells("Used inputs", "T") == {"A1", "A2", "A3", "A4"}, cells("Used inputs", "T"))
+        check("data table: its formula and its first result are formulas, the rest is filled",
+              cells("All formulas", "T") == {"B1", "B2"} and count("Filled by array formulas") == 2, cells("All formulas", "T"))
+        check("tie-outs agree (data table)", all(t[3] == 0 for t in s.run(M + "Reconciliation")))
+        dt.Close(False)
+
         # ---- empty workbook, protected sheet
         e = xl.Workbooks.Add()
         analyze(e, "empty workbook")

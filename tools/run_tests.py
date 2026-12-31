@@ -48,8 +48,8 @@ def main():
     ok = all(together(
         ("release build, both editions", [build], {"XLEDGE_DIST": RELEASE_DIST}),
         ("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
-        ("test build pretending to be 2.46 (updater)", [build, "--edition", "main"],
-             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.46"}),
+        ("test build pretending to be 2.47 (updater)", [build, "--edition", "main"],
+             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.47"}),
     ))
     if not ok:
         print("builds failed - tests not run")
@@ -59,6 +59,9 @@ def main():
         ("LAMBDA Solver (LP, compiler, live formula)", [os.path.join(tests, "test_solver.py"), test_xlam]),
         ("Workbook Analysis", [os.path.join(tests, "test_analysis.py"), test_xlam]),
         ("Workbook Analysis, Company edition", [os.path.join(tests, "test_analysis.py"),
+             os.path.join(TEST_DIST, "company", "XL Edge - Company.xlam")]),
+        ("Model Map", [os.path.join(tests, "test_model_map.py"), test_xlam]),
+        ("Model Map, Company edition", [os.path.join(tests, "test_model_map.py"),
              os.path.join(TEST_DIST, "company", "XL Edge - Company.xlam")]),
         ("release hardening (no hooks, no cell access)", [os.path.join(tests, "test_release_hardening.py"),
              os.path.join(RELEASE_DIST, "main", "XL Edge.xlam")]),

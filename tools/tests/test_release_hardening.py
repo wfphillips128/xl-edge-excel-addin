@@ -56,7 +56,9 @@ def main(xlam):
                     # cannot be called from a cell at all: Excel answers #VALUE! before any code runs.)
                     "=SolverBundleReady()", "=SolverBundleCount()",
                     # Workbook Analysis: private modules, so the names do not exist for a cell.
-                    "=CountOf(1)", "=SheetNames()", "=Reconciliation()", "=ScopeText()"]
+                    "=CountOf(1)", "=SheetNames()", "=Reconciliation()", "=ScopeText()",
+                    # Model Map: private modules too.
+                    "=MapReady()", "=MapStat(1,1)", "=MapMarkerAt(1,1,1)", "=MapReading(0)", "=MapChecks()"]
         lambdas_before = s.run("AddInStorage.LambdaCount")
         for i, f in enumerate(formulas, start=1):
             ws.Cells(i, 1).Formula = f

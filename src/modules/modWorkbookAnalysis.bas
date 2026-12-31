@@ -88,13 +88,18 @@ Public Const C_NAMEERR As Long = 53
 Public Const C_WARNINGS As Long = 54
 Public Const ITEM_COUNT As Long = 54
 
-' ---- what a cell holds
-Private Const K_BLANK As Byte = 0
-Private Const K_NUMBER As Byte = 1
-Private Const K_TEXT As Byte = 2
-Private Const K_OTHER As Byte = 3                   ' typed TRUE/FALSE or a typed error
-Private Const K_FORMULA As Byte = 4
-Private Const K_FILLED As Byte = 5                  ' filled by an array formula in another cell
+' ---- what a cell holds (also read by modModelMap)
+Public Const K_BLANK As Byte = 0
+Public Const K_NUMBER As Byte = 1
+Public Const K_TEXT As Byte = 2
+Public Const K_OTHER As Byte = 3                   ' typed TRUE/FALSE or a typed error
+Public Const K_FORMULA As Byte = 4
+Public Const K_FILLED As Byte = 5                  ' filled by an array formula in another cell
+
+' ---- kinds of array block
+Public Const ARR_SPILL As Long = 1
+Public Const ARR_OLD As Long = 2
+Public Const ARR_DATATABLE As Long = 3
 
 Private Const VALUE_ERROR As Long = 10              ' VarType results
 Private Const CHUNK As Long = 512
@@ -170,7 +175,7 @@ Private mNameCount As Long
 Private mTb() As TTable
 Private mTableCount As Long
 Private mSpills As Collection                       ' "sheet|row|col" -> index in mBlock
-Private mBlock() As Long                            ' (1..4, n) r1 c1 r2 c2
+Private mBlock() As Long                            ' (1..6, n) r1 c1 r2 c2 sheet kind
 Private mBlockCount As Long
 Private mFilter() As Boolean
 Private mNotes As Collection                        ' messages about limits and protected sheets
@@ -234,7 +239,7 @@ Public Sub Analyze(ByVal wb As Workbook)
     ReDim mHits(1 To CHUNK)
     ReDim mPat(1 To CHUNK)
     ReDim mHash(0 To 4095)
-    ReDim mBlock(1 To 4, 1 To CHUNK)
+    ReDim mBlock(1 To 6, 1 To CHUNK)
     For k = 0 To mSheetCount
         mFilter(k) = True
     Next k
@@ -282,6 +287,60 @@ Public Function BookName() As String
     If modXLEdgeHelpers.FromCell() Then Exit Function
     BookName = mBook
 End Function
+
+' ----------------------------------------------------------------------------
+'  For Model Map, which draws what was read here. Subs that fill their arguments,
+'  because a worksheet cell can call a Function but never a Sub.
+' ----------------------------------------------------------------------------
+Public Sub GetSheetArea(ByVal k As Long, ByRef ws As Worksheet, ByRef r0 As Long, ByRef c0 As Long, _
+                        ByRef nr As Long, ByRef nc As Long)
+    With mS(k)
+        Set ws = .ws
+        r0 = .r0: c0 = .c0: nr = .nr: nc = .nc
+    End With
+End Sub
+
+' Copies one sheet's cells: what each holds, its distinct formula, how often it is used, its value.
+Public Sub GetSheetCells(ByVal k As Long, ByRef kind() As Byte, ByRef pat() As Long, ByRef usedBy() As Long, ByRef v As Variant)
+    kind = mS(k).kind
+    pat = mS(k).pat
+    usedBy = mS(k).used
+    v = mS(k).v
+End Sub
+
+Public Sub GetFormulaText(ByVal k As Long, ByVal r As Long, ByVal c As Long, ByRef f As String)
+    f = FormulaAt(k, r, c)
+End Sub
+
+' How many distinct formulas and array blocks there are, and any messages about limits.
+Public Sub GetTotals(ByRef patterns As Long, ByRef arrayBlocks As Long, ByRef notes As Collection)
+    patterns = mPatCount: arrayBlocks = mBlockCount
+    Set notes = mNotes
+End Sub
+
+Public Sub GetPatternText(ByVal id As Long, ByRef r1c1 As String)
+    r1c1 = mPat(id).text
+End Sub
+
+Public Sub GetArrayBlock(ByVal n As Long, ByRef k As Long, ByRef what As Long, ByRef r1 As Long, ByRef c1 As Long, _
+                         ByRef r2 As Long, ByRef c2 As Long)
+    r1 = mBlock(1, n): c1 = mBlock(2, n): r2 = mBlock(3, n): c2 = mBlock(4, n)
+    k = mBlock(5, n): what = mBlock(6, n)
+End Sub
+
+' The cells listed for one item on one sheet: at(1, n) = row, at(2, n) = column.
+Public Sub GetItemCells(ByVal item As Long, ByVal k As Long, ByRef at() As Long, ByRef n As Long)
+    Dim h As Long
+    n = 0
+    If mListed(item, k) = 0 Then Exit Sub
+    ReDim at(1 To 2, 1 To mListed(item, k))
+    h = mHead(item, k)
+    Do While h > 0
+        n = n + 1
+        at(1, n) = mHits(h).r1: at(2, n) = mHits(h).c1
+        h = mHits(h).nxt
+    Loop
+End Sub
 
 ' ----------------------------------------------------------------------------
 '  The worksheet filter: which sheets are listed and counted. "Used" was decided
@@ -620,7 +679,7 @@ Private Sub ReadNames(ByVal wb As Workbook)
                 .r1c1 = nm.RefersToR1C1
                 Set r = Nothing
                 On Error Resume Next
-                Set r = nm.RefersToRange
+                If MayBeRange(.refersTo) Then Set r = nm.RefersToRange
                 On Error GoTo 0
                 If Not r Is Nothing Then
                     If r.Areas.count = 1 And r.Worksheet.Parent Is wb And InStr(.r1c1, "[") = 0 Then
@@ -645,6 +704,24 @@ Private Sub ReadNames(ByVal wb As Workbook)
         End If
     Next nm
 End Sub
+
+' RefersToRange makes Excel evaluate the name. For a LAMBDA that marks the workbook as changed, and for a
+' function it could run a stranger's code. So it is asked only of plain references, and of the functions
+' that dynamic range names are built with. (Quoted sheet names may hold brackets: 'Sales (2)'!$A$1.)
+Private Function MayBeRange(ByVal refersTo As String) As Boolean
+    Dim a As Long, b As Long, u As String
+    u = UCase$(refersTo)
+    a = InStr(u, "'")
+    Do While a > 0
+        b = InStr(a + 1, u, "'")
+        If b = 0 Then Exit Do
+        u = Left$(u, a - 1) & Mid$(u, b + 1)
+        a = InStr(u, "'")
+    Loop
+    If InStr(u, "(") = 0 Then MayBeRange = True: Exit Function
+    If InStr(u, "LAMBDA(") > 0 Or InStr(u, "LET(") > 0 Then Exit Function
+    MayBeRange = (InStr(u, "OFFSET(") > 0 Or InStr(u, "INDEX(") > 0 Or InStr(u, "INDIRECT(") > 0)
+End Function
 
 ' The area to scan: the used range, cut down to its content when it is very large
 ' (stray formatting can stretch a used range to a million empty rows).
@@ -838,7 +915,7 @@ Private Function SavedAsArray(ByVal a As Object) As Boolean    ' late bound: old
 End Function
 
 Private Sub MarkArrays(ByVal k As Long, ByVal a As Range)
-    Dim i As Long, j As Long, c As Range, b As Range, cells As Double
+    Dim i As Long, j As Long, c As Range, b As Range, cells As Double, what As String, t As Long
     For j = 1 To mS(k).nc
         For i = 1 To mS(k).nr
             If mS(k).kind(i, j) = K_BLANK Then
@@ -847,15 +924,22 @@ Private Sub MarkArrays(ByVal k As Long, ByVal a As Range)
                     If c.HasSpill Then
                         Set b = c.SpillingToRange
                         cells = b.cells.CountLarge
-                        FillBlock k, b, i, j
+                        FillBlock k, b, i, j, ARR_SPILL
                         AddCell C_ARR_SPILL, k, i, j, "spills into " & b.Address(False, False)
                         If cells > 1 Then AddFilled k, b, cells - 1, "spilled from " & c.Address(False, False)
                     ElseIf c.HasArray Then
                         Set b = c.CurrentArray
+                        what = "{array formula}": t = ARR_OLD
+                        If UCase$(Left$(mS(k).f(i, j), 7)) = "=TABLE(" Then
+                            ' A What-If data table. Excel's "array" here includes the row and column of inputs
+                            ' around the results; only the results, from this cell on, are filled by it.
+                            what = "data table": t = ARR_DATATABLE
+                            Set b = c.Resize(b.row + b.Rows.count - c.row, b.Column + b.Columns.count - c.Column)
+                        End If
                         cells = b.cells.CountLarge
-                        FillBlock k, b, i, j
-                        AddCell C_ARR_OLD, k, i, j, "{array formula} in " & b.Address(False, False)
-                        If cells > 1 Then AddFilled k, b, cells - 1, "filled by the {array formula} in " & c.Address(False, False)
+                        FillBlock k, b, i, j, t
+                        AddCell C_ARR_OLD, k, i, j, what & " in " & b.Address(False, False)
+                        If cells > 1 Then AddFilled k, b, cells - 1, "filled by the " & what & " in " & c.Address(False, False)
                     ElseIf SavedAsArray(c) Then
                         AddCell C_ARR_ONE, k, i, j, "works on arrays, returns one cell"
                     End If
@@ -871,14 +955,15 @@ Private Sub AddFilled(ByVal k As Long, ByVal b As Range, ByVal cells As Double, 
 End Sub
 
 ' Marks every cell of the block except the one holding the formula, and remembers the block for A1# references.
-Private Sub FillBlock(ByVal k As Long, ByVal b As Range, ByVal ai As Long, ByVal aj As Long)
+Private Sub FillBlock(ByVal k As Long, ByVal b As Range, ByVal ai As Long, ByVal aj As Long, ByVal what As Long)
     Dim i As Long, j As Long, i1 As Long, j1 As Long, i2 As Long, j2 As Long
     i1 = b.row - mS(k).r0 + 1: j1 = b.Column - mS(k).c0 + 1
     i2 = i1 + b.Rows.count - 1: j2 = j1 + b.Columns.count - 1
     mBlockCount = mBlockCount + 1
-    If mBlockCount > UBound(mBlock, 2) Then ReDim Preserve mBlock(1 To 4, 1 To mBlockCount * 2)
+    If mBlockCount > UBound(mBlock, 2) Then ReDim Preserve mBlock(1 To 6, 1 To mBlockCount * 2)
     mBlock(1, mBlockCount) = b.row: mBlock(2, mBlockCount) = b.Column
     mBlock(3, mBlockCount) = b.row + b.Rows.count - 1: mBlock(4, mBlockCount) = b.Column + b.Columns.count - 1
+    mBlock(5, mBlockCount) = k: mBlock(6, mBlockCount) = what
     mSpills.Add mBlockCount, k & "|" & b.row & "|" & b.Column
     If i2 > mS(k).nr Then i2 = mS(k).nr
     If j2 > mS(k).nc Then j2 = mS(k).nc
@@ -1012,6 +1097,12 @@ Private Sub CheckFormulas(ByVal k As Long)
     Dim seen() As Boolean
     If mS(k).nr = 0 Then Exit Sub
     ReDim seen(0 To mPatCount)
+    For q = 1 To mBlockCount                        ' a data table uses the inputs along its top and left edge
+        If mBlock(5, q) = k And mBlock(6, q) = ARR_DATATABLE Then
+            UseArea k, mBlock(1, q) - 1, mBlock(2, q) - 1, mBlock(1, q) - 1, mBlock(4, q), True, k, hasBlank, hasText, hasErr, hidden
+            UseArea k, mBlock(1, q), mBlock(2, q) - 1, mBlock(3, q), mBlock(2, q) - 1, True, k, hasBlank, hasText, hasErr, hidden
+        End If
+    Next q
     For i = 1 To mS(k).nr
         For j = 1 To mS(k).nc
             If mS(k).kind(i, j) = K_FORMULA Then
@@ -1520,7 +1611,7 @@ Private Sub SetupItems()
     Item "Formulas", C_ASTEXT, "Formatted as text", "Formatted as text", "Formulas in Text-formatted cells, and text that only looks like a formula."
     Item "Formulas", C_ARR_SPILL, "Spilling formulas", "Spilling formulas", "Dynamic array formulas that fill other cells."
     Item "Formulas", C_ARR_ONE, "Array formulas, one result", "Arrays - one cell", "Work on arrays but return one cell."
-    Item "Formulas", C_ARR_OLD, "Old-style {array} formulas", "Arrays - old style", "Entered with Ctrl+Shift+Enter."
+    Item "Formulas", C_ARR_OLD, "Old-style {array} formulas", "Arrays - old style", "Entered with Ctrl+Shift+Enter, and What-If data tables."
     Item "Formulas", C_NUMERIC, "Returning numbers", "Returns numbers", ""
     Item "Formulas", C_DATE, "Returning dates or times", "Returns dates", "Decided by the cell's number format, as Excel does."
     Item "Formulas", C_TEXT, "Returning text", "Returns text", "Includes formulas that return empty text."

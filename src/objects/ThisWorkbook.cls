@@ -64,6 +64,13 @@ Private Sub App_WindowActivate(ByVal wb As Workbook, ByVal Wn As Window)
     RefreshActiveFileList
 End Sub
 
+' Model Map: double-click a cell on a map to go to it in the model. GoToModel leaves at once on
+' any sheet that is not one of its own, and handles its own errors.
+Private Sub App_SheetBeforeDoubleClick(ByVal Sh As Object, ByVal Target As Range, Cancel As Boolean)
+    On Error Resume Next
+    modModelMapReport.GoToModel Sh, Target, Cancel
+End Sub
+
 ' One place, wrapped in On Error Resume Next.
 '
 ' An unhandled error inside an Application event handler is unusually nasty: it

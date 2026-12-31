@@ -5,6 +5,18 @@ Every XL Edge release, newest first. Each version is a tagged release with the
 
 ## Unreleased
 
+- **Formula Tools → Model Map...**: draws a map of every worksheet that shows which formulas
+  are copies of the cell above or to the left, and which have to be read. Dynamic arrays get
+  their own color, with `#` on the formula and dots on the cells it fills. Formulas and typed
+  numbers that break a pattern are marked and listed, most important first. A summary counts
+  distinct formulas and blocks and gives a plain reading, with the rules it uses shown.
+- Model Map writes to a new workbook, or paints the model in colors that **Remove painted
+  map** takes off again. Before painting it recommends working read-only or on a copy. The
+  new workbook has no macros; double-click a map cell to go to that cell in the model.
+- Workbook Analysis: the row and column inputs of a What-If data table are no longer counted
+  as cells filled by an array. The cells a data table reads now count as used.
+- Workbook Analysis: names that hold a LAMBDA are no longer evaluated while reading. Before,
+  that could leave the workbook marked as changed.
 - Workbook Analysis: trim references (`A1:.A9`, `A1.:A9`, `A1.:.A9`) are read in full. Before,
   only the first cell counted as used, so the others were wrongly listed as unused inputs.
 - Workbook Analysis: a LET or LAMBDA variable spelled like a workbook name is no longer
