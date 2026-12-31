@@ -14,6 +14,9 @@ Option Explicit
 '  imported into any project on its own.
 ' ============================================================================
 
+' How the temporary copies made by OpenToRead are named (and recognised again).
+Private Const READ_COPY As String = "XL Edge reading "
+
 ' ----------------------------------------------------------------------------
 '  Selection guards
 ' ----------------------------------------------------------------------------
@@ -190,3 +193,75 @@ Public Function FromCell() As Boolean
     On Error Resume Next
     FromCell = (TypeName(Application.Caller) = "Range")
 End Function
+
+' ----------------------------------------------------------------------------
+'  Reading a workbook the user picked, without disturbing what they have open
+'
+'  Excel cannot open two workbooks with the same name, even from different
+'  folders, and refuses a file that is showing in Protected View. Closing after
+'  reading is just as risky: when the file was already open, that closes the
+'  user's own window and drops unsaved edits. So:
+'    - already open: read it as it stands, and leave it open
+'    - otherwise:    read a temporary copy under a name nothing else has
+'  Macros in the file are never run.
+'
+'      Set wb = OpenToRead(path, mustClose)
+'      ...
+'      CloseAfterReading wb, mustClose          ' also on the error path
+' ----------------------------------------------------------------------------
+Public Function OpenToRead(ByVal path As String, ByRef mustClose As Boolean) As Workbook
+    If FromCell() Then Exit Function                    ' never from a worksheet cell
+    Dim wb As Workbook, copyPath As String, dot As Long
+    Dim security As MsoAutomationSecurity, errNo As Long, errText As String
+
+    mustClose = False
+    For Each wb In Application.Workbooks
+        If StrComp(wb.FullName, path, vbTextCompare) = 0 Then
+            Set OpenToRead = wb
+            Exit Function
+        End If
+    Next wb
+
+    dot = InStrRev(path, ".")
+    If dot = 0 Then dot = Len(path) + 1
+    Randomize
+    copyPath = Environ$("TEMP") & "\" & READ_COPY & Format$(Now, "yyyymmdd-hhnnss") & "-" & _
+               CStr(Int(Rnd * 1000000)) & Mid$(path, dot)
+
+    security = Application.AutomationSecurity
+    On Error GoTo Failed
+    ' CopyFile, not FileCopy: VBA's own FileCopy refuses a file that is open somewhere.
+    CreateObject("Scripting.FileSystemObject").CopyFile path, copyPath
+    Application.AutomationSecurity = msoAutomationSecurityForceDisable
+    Set wb = Nothing
+    Set wb = Application.Workbooks.Open(fileName:=copyPath, UpdateLinks:=0, ReadOnly:=True, AddToMru:=False)
+    Application.AutomationSecurity = security
+    If wb Is Nothing Then Err.Raise vbObjectError + 513, , "Excel did not open the file."
+    mustClose = True
+    Set OpenToRead = wb
+    Exit Function
+
+Failed:
+    errNo = Err.Number
+    errText = Err.description
+    Application.AutomationSecurity = security
+    DeleteReadCopy copyPath
+    Err.Raise errNo, "OpenToRead", errText
+End Function
+
+Public Sub CloseAfterReading(ByVal wb As Workbook, ByVal mustClose As Boolean)
+    Dim p As String
+    If wb Is Nothing Or Not mustClose Then Exit Sub
+    p = wb.FullName
+    wb.Close SaveChanges:=False
+    DeleteReadCopy p
+End Sub
+
+' Deletes only a copy that OpenToRead made: the name is checked first.
+Private Sub DeleteReadCopy(ByVal p As String)
+    On Error Resume Next
+    If InStr(1, p, "\" & READ_COPY, vbTextCompare) = 0 Then Exit Sub
+    If Len(Dir$(p)) = 0 Then Exit Sub
+    SetAttr p, vbNormal
+    Kill p
+End Sub

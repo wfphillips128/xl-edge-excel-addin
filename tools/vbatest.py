@@ -94,7 +94,6 @@ class VbaSession:
             subprocess.run(["taskkill", "/F", "/PID", str(pid)], capture_output=True)
 
     def __exit__(self, *exc):
-        import pythoncom
         self._done = True
         try:
             for b in list(self.xl.Workbooks):
@@ -104,6 +103,8 @@ class VbaSession:
             pass
         time.sleep(1)
         self._kill()
-        pythoncom.CoUninitialize()
+        # No CoUninitialize here. The test still holds objects from this Excel (sheets, ranges, the
+        # session itself), and shutting COM down under them broke the NEXT session in the same script
+        # now and then: "The interface is unknown", with Excel alive and well.
         shutil.rmtree(self.tmp, ignore_errors=True)
         return False

@@ -13,6 +13,13 @@ Every XL Edge release, newest first. Each version is a tagged release with the
 - Model Map writes to a new workbook, or paints the model in colors that **Remove painted
   map** takes off again. Before painting it recommends working read-only or on a copy. The
   new workbook has no macros; double-click a map cell to go to that cell in the model.
+- **Import LAMBDA library from Excel file** and **Import My Settings** no longer fail when
+  another workbook with the same name is open ("Error 91"), or when the file is showing in
+  Protected View. A file that is already open is read as it stands and stays open; before,
+  the import closed it and unsaved edits were lost.
+- LAMBDA library import and export work when no workbook is open. Before, they stopped with
+  "Type mismatch".
+- Importing a LAMBDA library from an `.xlsm` or `.xls` file never runs that file's macros.
 - Workbook Analysis: the row and column inputs of a What-If data table are no longer counted
   as cells filled by an array. The cells a data table reads now count as used.
 - Workbook Analysis: names that hold a LAMBDA are no longer evaluated while reading. Before,

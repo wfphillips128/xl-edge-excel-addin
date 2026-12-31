@@ -172,7 +172,7 @@ End Function
 Public Function ImportSettingsFrom(ByVal path As String, ByRef msg As String) As Boolean
     If TypeName(Application.Caller) = "Range" Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
-    Dim wb As Workbook, security As MsoAutomationSecurity
+    Dim wb As Workbook, mustClose As Boolean
     ' Only a plain .xlsx, and opened with macros forced off: a workbook opened by
     ' code otherwise runs its own Workbook_Open, and skips Protected View.
     If LCase$(Right$(path, 5)) <> ".xlsx" Then
@@ -180,12 +180,9 @@ Public Function ImportSettingsFrom(ByVal path As String, ByRef msg As String) As
         Exit Function
     End If
     Application.ScreenUpdating = False
-    security = Application.AutomationSecurity
-    Application.AutomationSecurity = msoAutomationSecurityForceDisable
-    Set wb = Workbooks.Open(fileName:=path, ReadOnly:=True, UpdateLinks:=0, AddToMru:=False)
-    Application.AutomationSecurity = security
+    Set wb = modXLEdgeHelpers.OpenToRead(path, mustClose)          ' macros off, and never closes a workbook of the user's
     If Not HasSheet(wb, SHEET_SETTINGS) Or Not HasSheet(wb, SHEET_COMPANIES) Or Not HasSheet(wb, SHEET_LAMBDAS) Then
-        wb.Close SaveChanges:=False
+        modXLEdgeHelpers.CloseAfterReading wb, mustClose
         Application.ScreenUpdating = True
         msg = "That file is not an XL Edge settings export (it needs Settings, Companies and LAMBDAs sheets)."
         Exit Function
@@ -195,7 +192,8 @@ Public Function ImportSettingsFrom(ByVal path As String, ByRef msg As String) As
     Set consts = ReadPairs(wb.Worksheets(SHEET_SETTINGS))
     companies = ReadColumn(wb.Worksheets(SHEET_COMPANIES))
     Set lambdas = ReadLambdas(wb.Worksheets(SHEET_LAMBDAS))
-    wb.Close SaveChanges:=False
+    modXLEdgeHelpers.CloseAfterReading wb, mustClose
+    Set wb = Nothing
     Application.ScreenUpdating = True
 
     ImportSettingsFrom = ApplySettings(consts, companies, lambdas, msg)
@@ -204,8 +202,7 @@ Public Function ImportSettingsFrom(ByVal path As String, ByRef msg As String) As
 Failed:
     msg = "The settings could not be imported." & vbCrLf & "Error " & Err.Number & ": " & Err.description
     On Error Resume Next
-    If security <> 0 Then Application.AutomationSecurity = security
-    If Not wb Is Nothing Then wb.Close SaveChanges:=False
+    modXLEdgeHelpers.CloseAfterReading wb, mustClose
     Application.ScreenUpdating = True
 End Function
 
@@ -391,7 +388,7 @@ Private Function CountOf(ByVal arr As Variant) As Long
     If AddInStorage.HasItems(arr) Then CountOf = UBound(arr) - LBound(arr) + 1
 End Function
 
-'#TEST-HOOKS-BEGIN  (removed from release builds by toolsuild.py)
+'#TEST-HOOKS-BEGIN  (removed from release builds by tools\build.py)
 ' ----------------------------------------------------------------------------
 '  Hooks for tools\tests\test_settings_transfer.py (no dialogs)
 ' ----------------------------------------------------------------------------

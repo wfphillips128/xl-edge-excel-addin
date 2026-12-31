@@ -22,6 +22,7 @@ Option Explicit
 Private Type TAppState
     ScreenUpdating  As Boolean
     Calculation     As XlCalculation
+    HasCalculation  As Boolean          ' False when no workbook was open
     EnableEvents    As Boolean
     DisplayStatusBar As Boolean
     DisplayAlerts   As Boolean
@@ -36,17 +37,23 @@ Public Sub FastModeOn()
     If mDepth = 0 Then
         With Application
             mSaved.ScreenUpdating = .ScreenUpdating
-            mSaved.Calculation = .Calculation
             mSaved.EnableEvents = .EnableEvents
             mSaved.DisplayStatusBar = .DisplayStatusBar
             mSaved.DisplayAlerts = .DisplayAlerts
             mSaved.cursor = .cursor
 
             .ScreenUpdating = False
-            .Calculation = xlCalculationManual
             .EnableEvents = False
             .DisplayStatusBar = False
             .cursor = xlWait
+
+            ' With no workbook open Excel has no calculation mode, and reading it is an
+            ' error. There is nothing to calculate then either, so leave it alone.
+            On Error Resume Next
+            mSaved.Calculation = .Calculation
+            mSaved.HasCalculation = (Err.Number = 0)
+            If mSaved.HasCalculation Then .Calculation = xlCalculationManual
+            On Error GoTo 0
         End With
     End If
     mDepth = mDepth + 1
@@ -61,7 +68,8 @@ Public Sub FastModeOff()
 
     With Application
         .ScreenUpdating = mSaved.ScreenUpdating
-        .Calculation = mSaved.Calculation
+        ' No On Error here: it would wipe the Err that callers check after FastModeOff.
+        If mSaved.HasCalculation And .Workbooks.count > 0 Then .Calculation = mSaved.Calculation
         .EnableEvents = mSaved.EnableEvents
         .DisplayStatusBar = mSaved.DisplayStatusBar
         .DisplayAlerts = mSaved.DisplayAlerts
@@ -75,7 +83,7 @@ Public Sub FastModeReset()
     mDepth = 0
     With Application
         .ScreenUpdating = True
-        .Calculation = xlCalculationAutomatic
+        If .Workbooks.count > 0 Then .Calculation = xlCalculationAutomatic
         .EnableEvents = True
         .DisplayStatusBar = True
         .DisplayAlerts = True

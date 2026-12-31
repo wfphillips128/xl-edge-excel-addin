@@ -94,12 +94,12 @@ Public Function EntriesFromXlsxFile(ByVal path As String) As Collection
     Dim out As New Collection
     Set EntriesFromXlsxFile = out
 
-    Dim wb As Workbook
+    Dim wb As Workbook, mustClose As Boolean
     On Error GoTo done
 
-    ' ReadOnly + UpdateLinks:=0 so opening someone's backup can never prompt,
-    ' recalculate, or modify the file being read.
-    Set wb = Application.Workbooks.Open(fileName:=path, UpdateLinks:=0, ReadOnly:=True)
+    ' Not Workbooks.Open: that fails when a workbook of the same name is open, and
+    ' closing afterwards would close the user's own copy. See OpenToRead.
+    Set wb = modXLEdgeHelpers.OpenToRead(path, mustClose)
 
     Dim ws As Worksheet, lo As ListObject
     For Each ws In wb.Worksheets
@@ -122,7 +122,7 @@ done:
 
     If Not wb Is Nothing Then
         On Error Resume Next
-        wb.Close SaveChanges:=False
+        modXLEdgeHelpers.CloseAfterReading wb, mustClose
         On Error GoTo 0
     End If
 
