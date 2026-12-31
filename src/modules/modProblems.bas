@@ -52,6 +52,7 @@ Public Sub UI_ShowFormulaProblems()
     End If
     Dim f As frmProblems
     Set f = New frmProblems
+    modModernUI.CenterOnExcel f
     f.Show vbModeless                       ' modeless: fix cells while the list stays open
 End Sub
 

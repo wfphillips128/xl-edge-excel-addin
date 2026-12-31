@@ -68,6 +68,7 @@ def main():
         ("SHA-256 vs hashlib", [os.path.join(tests, "test_sha256.py")]),
         ("Export / Import My Settings round trip", [os.path.join(tests, "test_settings_transfer.py")]),
         ("LAMBDA library import from Excel", [os.path.join(tests, "test_lambda_import.py"), test_xlam]),
+        ("windows open over Excel, on its monitor", [os.path.join(tests, "test_window_position.py"), test_xlam]),
         ("Formula Problems", [os.path.join(tests, "test_problems.py")]),
     ) + [
         step("updater end to end (local feed)", [os.path.join(tests, "test_update.py"),

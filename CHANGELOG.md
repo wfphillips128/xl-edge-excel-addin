@@ -3,7 +3,7 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
-## Unreleased
+## 2.46 — 2026-12-31 · Model Map
 
 - **Formula Tools → Model Map...**: draws a map of every worksheet that shows which formulas
   are copies of the cell above or to the left, and which have to be read. Dynamic arrays get
@@ -20,6 +20,8 @@ Every XL Edge release, newest first. Each version is a tagged release with the
 - LAMBDA library import and export work when no workbook is open. Before, they stopped with
   "Type mismatch".
 - Importing a LAMBDA library from an `.xlsm` or `.xls` file never runs that file's macros.
+- XL Edge's windows open over the Excel window you are using. Before, they always opened on the
+  primary monitor, even with Excel on another one.
 - Workbook Analysis: the row and column inputs of a What-If data table are no longer counted
   as cells filled by an array. The cells a data table reads now count as used.
 - Workbook Analysis: names that hold a LAMBDA are no longer evaluated while reading. Before,

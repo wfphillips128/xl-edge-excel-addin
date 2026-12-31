@@ -25,6 +25,7 @@ Public Sub ShowWhatsNew()
     Dim f As frmXLEdgeUpdate
     Set f = New frmXLEdgeUpdate
     f.PrepareNotes "What's new in XL Edge " & XLEDGE_VERSION, WhatsNewText()
+    modModernUI.CenterOnExcel f
     f.Show vbModal
     Unload f
     Exit Sub
@@ -35,26 +36,33 @@ End Sub
 ' BEGIN GENERATED (tools\release.py)
 Public Function WhatsNewText() As String
     Dim s As String
-    s = s & "XL Edge 2.45: Workbook Analysis" & vbCrLf
+    s = s & "XL Edge 2.46: Model Map" & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "New: Formula Tools > Workbook Analysis..." & vbCrLf
-    s = s & "One window that counts and lists what is in the active workbook, so you can find your way around a file you did not build, or check your own before you send it." & vbCrLf
+    s = s & "New: Formula Tools > Model Map..." & vbCrLf
+    s = s & "A map of every worksheet that shows which formulas are copies and which have to be read, so you can judge a model you did not build, or check your own before you send it." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "* 54 items, each with a count: warnings, hidden sheets, links and connections; formulas with errors, inconsistent formulas, numbers typed inside formulas, formulas that use blank, "
-    s = s & "hidden or text cells; inputs that nothing uses; names, formats, comments and more." & vbCrLf
-    s = s & "* Choose the worksheets. Tick one or more, or use All and This one. The filter changes what is listed. The whole workbook is still read, so an input used only on another sheet is n"
-    s = s & "ever called unused." & vbCrLf
-    s = s & "* Double-click a row to go to the cell. The window stays open while you work." & vbCrLf
-    s = s & "* Export to Excel writes the results to a new workbook: a summary, tie-out checks with live formulas, and a sheet for each item that found something." & vbCrLf
-    s = s & "* Your workbook is not changed, and nothing in it is run." & vbCrLf
+    s = s & "* Every cell gets a marker: copied from the left, from above or both, new, or repeated from elsewhere on the sheet. Typed numbers that no formula uses are marked too." & vbCrLf
+    s = s & "* Dynamic arrays have their own color, with a # on the formula, dots on the cells it fills and an outline around the range." & vbCrLf
+    s = s & "* What breaks the pattern stands out: a formula that differs from its neighbors, or a number typed over a formula. These are listed, most important first, with the formula the patt"
+    s = s & "ern expects." & vbCrLf
+    s = s & "* Statistics and a plain reading, for example Consistent or Inconsistent: distinct formulas, blocks, copied formulas and more. The rules behind the reading are shown." & vbCrLf
+    s = s & "* A review checklist with one line for each distinct formula and room for comments." & vbCrLf
+    s = s & "* Two ways to draw it. In a new workbook, which leaves the model unchanged, or painted over the model in colors that Remove painted map takes off again. Before painting, XL Edge re"
+    s = s & "commends working read-only or on a copy." & vbCrLf
+    s = s & "* Double-click a cell on the map to go to that cell in the model." & vbCrLf
     s = s & "" & vbCrLf
     s = s & "Good to know" & vbCrLf
-    s = s & "* Cells filled by a spilled or array formula are counted on their own, not as typed inputs." & vbCrLf
-    s = s & "* Very large files have limits: 5 million cells on a sheet, 8 million in the workbook, and 10,000 listed rows for each item on each sheet. A warning tells you when one is reached." & vbCrLf
-    s = s & "* The results are a snapshot. After changes, choose Analyze again." & vbCrLf
+    s = s & "* Consistent means the pattern holds, not that the formula is right." & vbCrLf
+    s = s & "* Table columns such as [@Jan] and [@Feb] count as different formulas, because their text differs." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "Also changed" & vbCrLf
-    s = s & "* LAMBDA Solver windows: text that was bold by accident is now regular weight." & vbCrLf
+    s = s & "Fixed" & vbCrLf
+    s = s & "* Import LAMBDA library from Excel file stopped with ""Type mismatch"" when no workbook was open, with ""Error 91"" when another open workbook had the same name, and with an error when"
+    s = s & " the file was in Protected View. All three now work, and Import My Settings has the same fixes." & vbCrLf
+    s = s & "* A library or settings file that is already open now stays open. Before, the import closed it and unsaved changes in it were lost." & vbCrLf
+    s = s & "* Importing a LAMBDA library never runs macros in the file you pick." & vbCrLf
+    s = s & "* XL Edge's windows open on the monitor that Excel is on. Before, they always opened on the primary monitor." & vbCrLf
+    s = s & "* Workbook Analysis counts these correctly: What-If data tables, trim references such as A1:.A9, and LET or LAMBDA variables that share a workbook name. Names that hold a LAMBDA ar"
+    s = s & "e no longer evaluated, which could mark the workbook as changed." & vbCrLf
     WhatsNewText = s
 End Function
 ' END GENERATED

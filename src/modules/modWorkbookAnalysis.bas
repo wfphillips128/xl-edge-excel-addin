@@ -214,6 +214,7 @@ Public Sub UI_ShowWorkbookAnalysis()
         End If
     Next i
     Set f = New frmWorkbookAnalysis
+    modModernUI.CenterOnExcel f
     f.Show vbModeless                               ' modeless: look at cells while the list stays open
 End Sub
 

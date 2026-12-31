@@ -21,7 +21,7 @@ Option Explicit
 '  EDIT THIS when you ship a new build.
 ' ----------------------------------------------------------------------------
 Public Const XLEDGE_NAME    As String = "XL Edge"
-Public Const XLEDGE_VERSION As String = "2.45"
+Public Const XLEDGE_VERSION As String = "2.46"
 Public Const XLEDGE_COPYRIGHT As String = "Copyright (c) 2026 W Phillips, edgewisedata.com"
 
 ' ============================================================================
@@ -42,6 +42,7 @@ Public Sub LaunchAbout()
     ' worksheet, so there is nothing to speed up and nothing to protect.
     Dim f As frmXLEdgeAbout
     Set f = New frmXLEdgeAbout          ' explicit instance, not the default one
+    modModernUI.CenterOnExcel f
     f.Show vbModal
     Unload f
     Set f = Nothing

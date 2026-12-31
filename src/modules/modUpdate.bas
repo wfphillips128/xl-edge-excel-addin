@@ -141,6 +141,7 @@ Public Function CheckForUpdate(Optional ByVal interactive As Boolean = True) As 
     Dim f As frmXLEdgeUpdate
     Set f = New frmXLEdgeUpdate
     f.Prepare XLEDGE_VERSION, m("version"), notes
+    modModernUI.CenterOnExcel f
     f.Show vbModal
     Dim choice As String
     choice = f.choice

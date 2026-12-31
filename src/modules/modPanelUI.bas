@@ -109,6 +109,7 @@ Public Sub LaunchPanelChart()
     ' form errored, EnableEvents would stay False for the rest of the Excel
     ' session across every open workbook, because an add-in changes GLOBAL
     ' state.
+    modModernUI.CenterOnExcel f
     f.Show vbModal
 
     If Not f.ok Then GoTo done

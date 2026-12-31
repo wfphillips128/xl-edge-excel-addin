@@ -73,6 +73,7 @@ Public Sub UI_ShowLambdaSolver()
 
     Set f = New frmLambdaSolver
     f.LoadModel
+    modModernUI.CenterOnExcel f
     Do
         gAction = ""
         f.Show
@@ -131,6 +132,7 @@ Private Sub EditConstraint(ByVal changing As Boolean)
 
     Set cf = New frmSolverConstraint
     cf.LoadFields changing
+    modModernUI.CenterOnExcel cf
     Do
         gAction = ""
         cf.Show
@@ -166,6 +168,7 @@ Private Sub ShowOptions()
     Dim o As frmSolverOptions
     Set o = New frmSolverOptions
     o.LoadFields
+    modModernUI.CenterOnExcel o
     o.Show
     Unload o
 End Sub
@@ -192,6 +195,7 @@ Private Function RunSolve() As Boolean
     gLive = False
     Set r = New frmSolverResult
     r.LoadResult modSolverEngine.MethodLabel(gModel.Method)
+    modModernUI.CenterOnExcel r
     r.Show
     Unload r
     If gKeep And gResult.HasX Then

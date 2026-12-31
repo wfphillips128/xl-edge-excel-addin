@@ -141,7 +141,7 @@ def main(old_xlam, new_xlam):
 
             # ---------------- check
             check("a newer release is offered", r("CheckForUpdate", False) == "newer 2.47")
-            open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(manifest("2.45", newname, size, sha))
+            open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(manifest("2.46", newname, size, sha))
             same = r("CheckForUpdate", False)
             check("the same version is reported current", same == "current", same)
             open(os.path.join(feed, "xledge-manifest.txt"), "w", newline="\n").write(good)

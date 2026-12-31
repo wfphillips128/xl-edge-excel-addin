@@ -59,7 +59,7 @@ python tools\tests\test_release_hardening.py "..\dist\main\XL Edge.xlam"
 ```
 
 The suites are in `tools/tests/`: updater, takeover, release hardening, settings transfer,
-Formula Problems, LAMBDA Solver, Workbook Analysis and SHA-256.
+Formula Problems, LAMBDA Solver, Workbook Analysis, Model Map, imports, window positions and SHA-256.
 
 ## License
 

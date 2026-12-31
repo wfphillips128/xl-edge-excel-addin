@@ -158,6 +158,7 @@ Public Sub UI_ShowModelMap()
         End If
     Next i
     Set f = New frmModelMap
+    modModernUI.CenterOnExcel f
     f.Show vbModeless
 End Sub
 

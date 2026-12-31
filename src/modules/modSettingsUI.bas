@@ -34,6 +34,7 @@ Public Sub LaunchSettings()
     ' do NOT wrap this in AppStateManager.FastModeOn.
     Dim f As frmXLEdgeSettings
     Set f = New frmXLEdgeSettings           ' explicit instance, not the default one
+    modModernUI.CenterOnExcel f
     f.Show vbModal
 
     Dim didSave As Boolean

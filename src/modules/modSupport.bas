@@ -27,6 +27,7 @@ Public Sub UI_CopySupportInfo()
     Dim f As frmXLEdgeUpdate
     Set f = New frmXLEdgeUpdate
     f.PrepareNotes "XL Edge support info (copied to the clipboard)", s
+    modModernUI.CenterOnExcel f
     f.Show vbModal
     Unload f
 End Sub

@@ -4,19 +4,19 @@
    "scanner": "mraptor",
    "rule": "SUSPICIOUS:AWX",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:71ad9856380ac53a45407d0f4242fd8521d2653da1167d8318b1874f728eb32a",
-   "reason": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written only on an export the user asks for (SaveAs, ADODB.Stream), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, ADODB.Stream, vbscript.regexp, htmlfile) and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
+   "sha256": "code:0d353d6f48a9d76bc28a01769f718de985c92b210d12e9581041fedbcd719f7f",
+   "reason": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written on an export the user asks for (SaveAs, ADODB.Stream), as a temporary copy of a workbook the user picked to import (OpenToRead, deleted right after reading), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, Scripting.FileSystemObject, ADODB.Stream, vbscript.regexp, htmlfile) by Application.Run (during an update, asks the older XL Edge that is already loaded for its version and edition), and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBA Stomping",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:71ad9856380ac53a45407d0f4242fd8521d2653da1167d8318b1874f728eb32a",
+   "sha256": "code:0d353d6f48a9d76bc28a01769f718de985c92b210d12e9581041fedbcd719f7f",
    "reason": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -98,6 +98,51 @@
    "reason": "False positive: the word appears in a message (\"put the options back to their defaults?\"). The form writes no files.",
    "reviewer": "W Phillips",
    "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmModelMap.frm",
+   "sha256": "af7c6a9399656d4650c2fdac178b79d95f29d13e7ea468bce18d10c9af48d6d1",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmModelMap.frm",
+   "sha256": "af7c6a9399656d4650c2fdac178b79d95f29d13e7ea468bce18d10c9af48d6d1",
+   "reason": "The Esc key closes the Model Map window (Unload Me).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:optNew_Change",
+   "path": "src/forms/frmModelMap.frm",
+   "sha256": "af7c6a9399656d4650c2fdac178b79d95f29d13e7ea468bce18d10c9af48d6d1",
+   "reason": "Choosing where to draw the map switches the options that apply on or off (EnableChoices). Nothing else happens.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:create",
+   "path": "src/forms/frmModelMap.frm",
+   "sha256": "af7c6a9399656d4650c2fdac178b79d95f29d13e7ea468bce18d10c9af48d6d1",
+   "reason": "False positive: \"create\" is the key of the form's Create map button. No object or process is created by name.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/forms/frmModelMap.frm",
+   "sha256": "af7c6a9399656d4650c2fdac178b79d95f29d13e7ea468bce18d10c9af48d6d1",
+   "reason": "False positive: the word appears in status messages (\"Close this window and open it again\", \"is no longer open\"). The form opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -293,9 +338,9 @@
    "rule": "Suspicious:run",
    "path": "src/modules/AddInStorage.bas",
    "sha256": "4678efdcdf99b29c4a33ff5135262361bf419c10d4a86791212fdf35095f3a2b",
-   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reason": "False positive: the word appears in two messages (\"would run into\" another table). Nothing is started.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -338,9 +383,9 @@
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modFinancial_Standards.bas",
    "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
-   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reason": "vbscript.regexp only: pattern matching on text. It starts no program.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -355,55 +400,55 @@
    "scanner": "olevba",
    "rule": "Suspicious:ADODB.Stream",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
-   "reason": "modLambdaLib writes the user's LAMBDA library to a UTF-8 .txt file when the user chooses Export LAMBDA library to text and picks a file name in the Save dialog (Application.GetSaveAsFilename). VBA's own Open/Print cannot write UTF-8.",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
+   "reason": "Reads the UTF-8 text file the user picks in Import LAMBDA library from text, and writes the library to the UTF-8 file the user names in Export LAMBDA library to text. VBA's own Open/Print cannot handle UTF-8.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
-   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
+   "reason": "Scripting.Dictionary (in-memory lookups), WinHttp.WinHttpRequest.5.1 (HttpGetText: downloads a Gist the user asked for) and ADODB.Stream (reads and writes the UTF-8 text files the user picks). None of them starts another program.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
-   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
+   "reason": "http.Open \"GET\" for a Gist download the user asked for, and Open of three in-memory ADODB streams (text import and export). Workbooks are opened by modXLEdgeHelpers.OpenToRead, not here.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:SaveToFile",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
    "reason": "Part of Export LAMBDA library to text: saves the stream to the file the user picked.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:User-Agent",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
    "reason": "modLambdaLib.HttpGetText sends User-Agent \"Excel-LAMBDA-Importer\" when downloading a Gist the user asked for.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:WriteText",
    "path": "src/modules/modLambdaLib.bas",
-   "sha256": "78bb5605306296f58573ffe802c868053daac72a5f22208de4eb702784b7b45e",
+   "sha256": "073579270c0501ce335731ef8f175e44f0fc3c8f9af786d5efbb535ac81288f8",
    "reason": "Part of Export LAMBDA library to text: puts the LAMBDA text into the UTF-8 stream before it is saved.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -428,18 +473,81 @@
    "rule": "Suspicious:Environment",
    "path": "src/modules/modLambdaRibbon.bas",
    "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
-   "reason": "False positive: the word comes from the phrase \"Advanced Formula Environment\" (Excel's formula editor) in messages and comments. XL Edge does not call Environ.",
+   "reason": "False positive: the word comes from the phrase \"Advanced Formula Environment\" (Excel's formula editor) in messages and comments. No environment variable is read in this file.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modLambdaRibbon.bas",
    "sha256": "d948b2981dc5c30464c1be618ec5f3243f46abf8a2dd30bd307b5c2a84b2eca5",
-   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reason": "False positive: the word appears in the message \"Open a workbook first\". This module opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modModelMap.bas",
+   "sha256": "6319e2612eb553328001e2afba2c1fd719762b3c745c872c1cfe5e6161cbde28",
+   "reason": "ChrW$(183) is the middle dot that marks a spilled cell on the map (kept out of the source text so the file stays plain ASCII).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modModelMap.bas",
+   "sha256": "6319e2612eb553328001e2afba2c1fd719762b3c745c872c1cfe5e6161cbde28",
+   "reason": "False positive: the word appears in the message \"Please open a workbook first.\" modModelMap opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:output",
+   "path": "src/modules/modModelMap.bas",
+   "sha256": "6319e2612eb553328001e2afba2c1fd719762b3c745c872c1cfe5e6161cbde28",
+   "reason": "False positive: the legend text \"PivotTable output\". No file is written.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modModelMapPaint.bas",
+   "sha256": "27b3e0dff090cc20235b76183075428840c2a2ed0f08ad42a70750d60ac27fc6",
+   "reason": "False positive: the word appears in the prompt that recommends opening the model read-only. modModelMapPaint opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modModelMapReport.bas",
+   "sha256": "74361e713cbfcdc2b95456e3b6a4b05bcdc75771474d24b7f988320250de565d",
+   "reason": "ChrW$(160), a non-breaking space, is added to a label that looks exactly like a map marker, so that it is not colored as one.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modModelMapReport.bas",
+   "sha256": "74361e713cbfcdc2b95456e3b6a4b05bcdc75771474d24b7f988320250de565d",
+   "reason": "False positive: the word appears in notes and messages (\"needs XL Edge, and the model open\", \"please open ... first\"). The map is written to a new workbook, which is left unsaved.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modModelMapReport.bas",
+   "sha256": "74361e713cbfcdc2b95456e3b6a4b05bcdc75771474d24b7f988320250de565d",
+   "reason": "False positive: a \"run\" is a row of matching formulas in the legend text (\"a formula that breaks a run\"). Nothing is started.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -464,9 +572,9 @@
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modMonteCarlo.bas",
    "sha256": "0d29cf494eb37d0dec20d1d82667b5f233ca95ff0154bbb72b16fc4f5bef90e9",
-   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reason": "Scripting.Dictionary only: in-memory lookups of the bundled Monte Carlo library and of the functions a workbook needs.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -482,9 +590,9 @@
    "rule": "Suspicious:run",
    "path": "src/modules/modMonteCarlo.bas",
    "sha256": "0d29cf494eb37d0dec20d1d82667b5f233ca95ff0154bbb72b16fc4f5bef90e9",
-   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reason": "False positive: the word appears in help texts (\"Long-run mean\", \"long-run variance\"). Nothing is started.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -500,9 +608,9 @@
    "rule": "Suspicious:Open",
    "path": "src/modules/modMonteCarloRibbon.bas",
    "sha256": "b06e150bb8c2cf8e2563f086edfebea654eac2dfd229dc27a3fdea854f2acb48",
-   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "reason": "False positive: the word appears in the message \"Open a workbook first\". This module opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -536,45 +644,45 @@
    "rule": "Suspicious:run",
    "path": "src/modules/modPanelSpec.bas",
    "sha256": "9b6cfa00748c4812d24521a2bcaaa8fd0cd57f60150cdd6318d3169a3d390337",
-   "reason": "False positive: the word appears inside messages (\"would run into\", \"Long-run mean\"). XL Edge does not use Application.Run, Shell or any other way to start a program.",
+   "reason": "False positive: the word appears in an error text (\"spacer run is the wrong length\"). Nothing is started.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Create",
    "path": "src/modules/modPanelUI.bas",
-   "sha256": "a1c7def84f539a4662423fab5c0ffb1e3f71a48ef6bc02768222141ccdb5596f",
-   "reason": "Creates chart objects, form controls or sheets in the user's workbook while a tool the user started is running.",
+   "sha256": "5db977f99a6b5531ebcc3e94884af07ad5ac4b2d7731b5c3c9a8476cd5bcf0e3",
+   "reason": "False positive: the word is in the window title \"Create Panel Chart\".",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modPanelUI.bas",
-   "sha256": "a1c7def84f539a4662423fab5c0ffb1e3f71a48ef6bc02768222141ccdb5596f",
-   "reason": "Workbooks.Open of a workbook the user picked (read-only, links not updated: modLambdaLib), http.Open \"GET\" for a Gist download the user asked for, and stm.Open of the in-memory export stream. Elsewhere the word is inside messages such as \"Open a workbook first\".",
+   "sha256": "5db977f99a6b5531ebcc3e94884af07ad5ac4b2d7731b5c3c9a8476cd5bcf0e3",
+   "reason": "False positive: the word appears in the message \"Open a workbook first\". This module opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modProblems.bas",
-   "sha256": "c0d21fb30992a43bd3696d21a4c0ff6bdf735e1dac5882b0fb3f00f0b95e7acf",
+   "sha256": "8e1419a434370c641d7b023abb7930801ccf11d2139c4074c07ddd428ee5b99a",
    "reason": "Chr$() builds column letters (A, B, ... AA) for the cell addresses Formula Problems lists.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modProblems.bas",
-   "sha256": "c0d21fb30992a43bd3696d21a4c0ff6bdf735e1dac5882b0fb3f00f0b95e7acf",
+   "sha256": "8e1419a434370c641d7b023abb7930801ccf11d2139c4074c07ddd428ee5b99a",
    "reason": "False positive: the word appears in the message \"Open a workbook first.\"",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -590,9 +698,9 @@
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modProductivity_Code.bas",
    "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
-   "reason": "The only objects XL Edge creates by name: Scripting.Dictionary (in-memory lists, 10 places), WinHttp.WinHttpRequest.5.1 (modLambdaLib.HttpGetText, downloads a Gist the user asked for), ADODB.Stream (UTF-8 text export, see below), vbscript.regexp (pattern matching in modFinancial_Standards) and htmlfile (modProductivity_Code: copies a folder path to the clipboard). None of them starts another program.",
+   "reason": "Scripting.Dictionary (an in-memory list) and htmlfile (puts text on the clipboard when the user chooses a copy command). Neither starts a program.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -607,28 +715,19 @@
    "scanner": "olevba",
    "rule": "Suspicious:MkDir",
    "path": "src/modules/modSettingsTransfer.bas",
-   "sha256": "be26437809ed5b893ea3c4dda804002ccaaa1d27aee66438064fed84598465b7",
+   "sha256": "b906eb0c2afbef009c54c32d3cfc551108b7862c53d986ea5058324714168c62",
    "reason": "EnsureFolder creates XL Edge's own folder %APPDATA%\\XL Edge\\ (from Application.UserLibraryPath) before Export My Settings saves there.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
-  },
-  {
-   "scanner": "olevba",
-   "rule": "Suspicious:Open",
-   "path": "src/modules/modSettingsTransfer.bas",
-   "sha256": "be26437809ed5b893ea3c4dda804002ccaaa1d27aee66438064fed84598465b7",
-   "reason": "Workbooks.Open of the settings export the user picked in Import My Settings: .xlsx only, read-only, links not updated, and with macros forced off (AutomationSecurity) while it is open.",
-   "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modSettingsUI.bas",
-   "sha256": "5106aeddb333eeac70a1b494b7955482943f94d397532da757a44e5b1b72bafc",
-   "reason": "False positive: the word appears inside messages and form text.",
+   "sha256": "73610d71bd9f6838f7bfb90bcb33c925d77b86130e867bd7012cf21739519d1f",
+   "reason": "False positive: the word appears in the message \"Could not open XL Edge settings.\"",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -742,217 +841,262 @@
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modSolverUI.bas",
-   "sha256": "9c87dca3c8248147a04d70b36e7b6d4a9b4524261ecaeab394321e5b2713842d",
+   "sha256": "7707079fdb1f3d1361f13da9c94af496e2ba6af62075f284799ca17acc7943bb",
    "reason": "False positive: the word appears in a message (\"Open a workbook first.\"). modSolverUI opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-05"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Put",
    "path": "src/modules/modSolverUI.bas",
-   "sha256": "9c87dca3c8248147a04d70b36e7b6d4a9b4524261ecaeab394321e5b2713842d",
+   "sha256": "7707079fdb1f3d1361f13da9c94af496e2ba6af62075f284799ca17acc7943bb",
    "reason": "False positive: the word appears in a message (\"Put it there anyway (their contents will be replaced)?\", asked before a live formula is inserted). modSolverUI writes no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-05"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
+   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
    "reason": "modSupport.UI_CopySupportInfo creates htmlfile to put the support text on the clipboard (same technique as modProductivity_Code), when the user presses Copy Support Info.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modSupport.bas",
-   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
+   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
    "reason": "Uninstall XL Edge deletes XL Edge's own settings export file (%APPDATA%\\XL Edge\\XL Edge settings.xlsx) only when the user answers Yes to 'Also forget XL Edge's saved state'.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBProject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
+   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
    "reason": "Copy Support Info only READS ThisWorkbook.VBProject.Name to report whether 'Trust access to the VBA project object model' is on. Nothing in the project is changed.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Windows",
    "path": "src/modules/modSupport.bas",
-   "sha256": "ed5653cf58d92383fa4693002ba8da0ef35cf89f1e23a285ffb7341cf32ebc51",
+   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
    "reason": "False positive: the word is the label \"Windows: \" in the support text (Application.OperatingSystem).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "IOC:127.0.0.1",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "Only in TestHook_Begin, which accepts a local test feed (http://127.0.0.1:<port>/). It is inside a '#TEST-HOOKS block that tools/build.py removes from every release build (checked by the build and by tests/test_release_hardening.py).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "IOC:http://127.0.0.1",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "Only in TestHook_Begin (test builds only; removed from release builds). See IOC:127.0.0.1.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "IOC:https://github.com/",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "modUpdate builds the release feed and download addresses from https://github.com/ + this edition's repository (wfphillips128/xl-edge-excel-addin): the only place updates come from.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Binary",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "Open ... For Binary in WriteBytes (saving the verified download) and vbBinaryCompare in AllowedDownload (an exact, case-sensitive comparison of the download address).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CopyFile",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "False positive: CopyFile:=False is the AddIns.Add argument that tells Excel NOT to copy the add-in file.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "modUpdate creates WinHttp.WinHttpRequest.5.1 (NewRequest: reads the release manifest, and downloads an update only after the user clicks Install now) and Scripting.Dictionary (ParseManifest: holds the manifest's key=value lines).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "KillQuietly deletes only files the updater itself made: a .partial download, a download whose SHA-256 did not match, a rolled-back install, and the old copy of XL Edge it replaced (re-checked at delete time: an .xlam of this edition in Excel's add-ins folder or XL Edge's own folder).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "http.Open \"GET\" (NewRequest) for the release feed, and Open ... For Binary Access Write (WriteBytes) to save a downloaded update as a .partial file; the file is renamed into place only after its size and SHA-256 match the release.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Put",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "Put #f writes the downloaded update's bytes into the .partial file (WriteBytes) after the user clicked Install now; it is deleted if its SHA-256 does not match.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:User-Agent",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "modUpdate.NewRequest sends User-Agent \"XL-Edge-updater/<version>\" when reading the release feed or downloading an update the user asked for.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Write",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
    "reason": "'Access Write' in WriteBytes, which saves the downloaded update (see Put).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/modUpdate.bas",
-   "sha256": "ab6a9daf94b3e8da969c6bd39bd2ceadb49e1792a22b568ede08ebc2f0ebd3c7",
-   "reason": "False positive: the word appears in messages (\"did not run its macros\", \"first ever run\", \"Last version run\").",
+   "sha256": "cd429e42dd4620e35eb1ba1f25a598b64b83549f7addde7a8d05bfd245186a63",
+   "reason": "The word itself appears in messages (\"did not run its macros\", \"Last version run\"). The module also has two Application.Run calls (in VersionOf and SameEdition): during an update they ask the older XL Edge that is already loaded for its version and edition. No program is started.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New.",
+   "sha256": "cf8fce6dc0c31239e24fa50eca514897f5c3488b6af26224d180d937f6413c72",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"when no workbook was open\").",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
-  },
-  {
-   "scanner": "olevba",
-   "rule": "Suspicious:run",
-   "path": "src/modules/modWhatsNew.bas",
-   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"nothing in it is run\"). No Run statement or way to start a program.",
-   "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:windows",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "e003937af3607fdfd0757b1bf180158274f9ec81c60e20898920116f4e683ba3",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"LAMBDA Solver windows\").",
+   "sha256": "cf8fce6dc0c31239e24fa50eca514897f5c3488b6af26224d180d937f6413c72",
+   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"XL Edge's windows open on the monitor that Excel is on\").",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modWorkbookAnalysis.bas",
-   "sha256": "826fa90a77f14a5f0d2c3512560989eaab8941dd823579dba55658b30790e9b8",
+   "sha256": "76004729215c83d025e080bf2d64905b0749ef22fa53948683d62448f08cda3e",
    "reason": "False positive: the word appears in the message \"Open a workbook first.\" and in comments. modWorkbookAnalysis reads the active workbook and opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-24"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "65d7ee3391749ab67c781b9819750371e251d072bdef3d114cf23f39806fbc6a",
-   "reason": "Chr() builds characters such as quotes and line breaks inside text and formulas.",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "Chr$(160) is the non-breaking space, replaced by an ordinary space in CleanSpaces.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CopyFile",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "OpenToRead copies the workbook the user picked in Import LAMBDA library or Import My Settings to a uniquely named temporary file, so that a workbook the user has open is never closed or changed. CloseAfterReading deletes the copy.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "Scripting.FileSystemObject in OpenToRead, used for one CopyFile only (see CopyFile).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Environ",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "Environ$(\"TEMP\") in OpenToRead: the user's temporary folder, where a copy of the workbook picked for import is read.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Kill",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "DeleteReadCopy deletes only a temporary copy that OpenToRead made: the path must contain its fixed name prefix (\"XL Edge reading \"), checked first.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Open",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "Workbooks.Open of that temporary copy in OpenToRead: read-only, links not updated, and with macros forced off (AutomationSecurity) while it opens.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "65d7ee3391749ab67c781b9819750371e251d072bdef3d114cf23f39806fbc6a",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
    "reason": "False positive: the word appears in a message (\"so it cannot run across several separate blocks\").",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-26"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:vbNormal",
+   "path": "src/modules/modXLEdgeHelpers.bas",
+   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "reason": "SetAttr p, vbNormal in DeleteReadCopy clears a read-only flag on that temporary copy so it can be deleted. It hides nothing and starts nothing.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
@@ -967,19 +1111,19 @@
    "scanner": "olevba",
    "rule": "AutoExec:Workbook_BeforeClose",
    "path": "src/objects/ThisWorkbook.cls",
-   "sha256": "15d82e5758aa552b23fd30bd36fd4ca3f4c750813c92a2416a505b1f761e27d2",
+   "sha256": "4f0feb846b81dc19598e99308779f3ece5c78c170497fdadd364d4d2cef038a4",
    "reason": "ThisWorkbook.Workbook_BeforeClose calls DeleteShortcuts when Excel unloads the add-in, so Excel's keys are left as they were found.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   },
   {
    "scanner": "olevba",
    "rule": "AutoExec:Workbook_Open",
    "path": "src/objects/ThisWorkbook.cls",
-   "sha256": "15d82e5758aa552b23fd30bd36fd4ca3f4c750813c92a2416a505b1f761e27d2",
+   "sha256": "4f0feb846b81dc19598e99308779f3ece5c78c170497fdadd364d4d2cef038a4",
    "reason": "ThisWorkbook.Workbook_Open runs when Excel loads the add-in. It switches on the add-in's application events (Set App = Application), registers XL Edge's keyboard shortcuts (CreateShortcuts), and calls modUpdate.OnAddinOpen, which records the running version and - only when a person is using Excel - schedules the once-a-day update check (Main edition only; it can be switched off in Settings). It opens no files and runs no other program.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-26"
   }
  ]
 }

@@ -39,6 +39,27 @@ Public Sub StyleForm(ByVal frm As Object)
     frm.Font.Size = UI_FONT_SIZE
 End Sub
 
+' Call just before frm.Show: opens the form in the middle of the Excel window in use.
+'
+' The forms are set to CenterOwner, which should do this by itself. It does not: VBA finds the
+' right Excel window and then pushes the form back onto the PRIMARY monitor, so with Excel on
+' another screen every form opened on the wrong one (measured 2026-12-31, two monitors).
+' Left and Top of a form and of Application are both in points, so no conversion is needed.
+Public Sub CenterOnExcel(ByVal frm As Object)
+    Dim x As Double, y As Double
+    On Error Resume Next                                    ' a form in the wrong place is still usable
+    If Application.WindowState = xlMinimized Then Exit Sub  ' no window to center on: keep CenterOwner
+    x = Application.Left + (Application.width - frm.width) / 2
+    y = Application.top + (Application.Height - frm.Height) / 2
+    ' A form larger than the Excel window: keep its title bar in reach.
+    If x < Application.Left Then x = Application.Left
+    If y < Application.top Then y = Application.top
+    If Err.Number <> 0 Then Exit Sub
+    frm.StartUpPosition = 0                                 ' 0 = where Left and Top say
+    frm.Left = x
+    frm.top = y
+End Sub
+
 ' Each control gets a font object of its OWN. Controls created in code share one with their
 ' form, so setting Bold on one label used to make every other control bold as well.
 Private Sub StyleFont(ByVal c As Object, Optional ByVal isBold As Boolean, Optional ByVal fontSize As Single = 0)

@@ -190,6 +190,9 @@ def main():
     if not os.path.exists(notes):
         stop(f"no release notes: write releases\\v{ver}.md first")
     extra_notes = os.path.join(COMPANY, "releases", f"v{ver}.md") if ed == "company" else None
+    if not open(notes, encoding="utf-8").readline().startswith(f"# XL Edge {ver}:"):
+        stop(f"releases\\v{ver}.md must start with '# XL Edge {ver}:'. What's New shows that line, so a "
+             "different number there would contradict the version in the window's title")
     print("  ok:", notes)
     if write_whats_new(open(notes, encoding="utf-8").read()):
         print("  modWhatsNew.bas regenerated from the release notes - commit it with the release")
