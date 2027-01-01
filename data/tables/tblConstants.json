@@ -1,7 +1,7 @@
 {
  "name": "tblConstants",
  "sheet": "shtReference",
- "address": "$D$3:$E$15",
+ "address": "$D$3:$E$16",
  "show_totals": false,
  "style": "TableStyleMedium2",
  "headers": [
@@ -56,6 +56,10 @@
   [
    "CHECK_FOR_UPDATES",
    "Yes"
+  ],
+  [
+   "SHORTCUT_KEYS",
+   "NUMFMT=1;DATES=3;FILLRIGHT=R;FILLDOWN=D;FORMULABAR=U;SCALE=;FONTSIZE=;FONTS=;FONTCOLOR=;FILLCOLOR="
   ]
  ],
  "numberformats": [
@@ -74,6 +78,10 @@
   [
    "General",
    "m/d/yyyy"
+  ],
+  [
+   "General",
+   "General"
   ],
   [
    "General",
@@ -164,6 +172,10 @@
   [
    "CHECK_FOR_UPDATES",
    "Yes"
+  ],
+  [
+   "SHORTCUT_KEYS",
+   "NUMFMT=1;DATES=3;FILLRIGHT=R;FILLDOWN=D;FORMULABAR=U;SCALE=;FONTSIZE=;FONTS=;FONTCOLOR=;FILLCOLOR="
   ]
  ]
 }

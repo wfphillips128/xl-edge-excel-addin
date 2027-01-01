@@ -14,52 +14,21 @@ Private mShortcutsOn As Boolean
 
 
 Public Sub CreateShortcuts()
-'Registers the XL Edge keyboard shortcuts.
-'   Ctrl = ^   Shift = +   Alt = %
+'Registers the XL Edge keyboard shortcuts the user has chosen (Settings > Shortcuts), or hands
+'every key back when they are switched off. Workbook_Open, Workbook_AddinInstall, Auto_Open and
+'the settings form all come through here. The keys and their macros are in modShortcuts.
 '
-'Two things were wrong with the old version, and together they meant NONE of
-'the shortcuts advertised in the ribbon supertips worked in the shipped .XLAM:
-'
-' 1. It was called from Auto_Open. Auto_Open does not fire for a workbook that
-'    Excel loads as an add-in -- Workbook_Open does. ThisWorkbook now calls
-'    this directly. (Auto_Open still calls it too, for when the .xlsm itself is
-'    opened during development.)
-'
-' 2. The macro names were unqualified. A bare name is resolved against the
-'    ACTIVE workbook, not the add-in, so from an .XLAM it is never found.
-'    QualifiedMacro prefixes the add-in's own file name, the same trick the
-'    OnTime call in modSettingsUI already uses.
-'
-'The old version also did Application.OnKey "{F1}", "" -- disabling Excel Help
-'for the whole session, never restoring it, and doing so on behalf of a user
-'who only ticked a formatting add-in. That has been dropped.
+'Two traps, both met in old versions:
+' 1. Auto_Open does not fire for a workbook that Excel loads as an add-in; Workbook_Open does.
+' 2. OnKey needs macros without arguments (not the ribbon callbacks), named with the add-in's
+'    own file name (QualifiedMacro). Otherwise the key silently does nothing.
 
-' v2.4: the user can turn the shortcuts off in XL Edge Settings ("Use the XL Edge
-' Shortcuts?"). Then Excel's own Ctrl-Shift keys are handed back instead. Because
-' Workbook_Open, Workbook_AddinInstall, Auto_Open and the settings form all come
-' through here, this one check covers every way the shortcuts can be switched on.
-'
-' Ctrl-Shift-R and Ctrl-Shift-D used to point at FillRight / FillDown, the ribbon
-' callbacks, which need an IRibbonControl argument that OnKey cannot pass - so the
-' keys did nothing. They now call FillRight2 / FillDown2, which take no argument.
-
-    If Not ShortcutsWanted() Then
+    If ShortcutsWanted() Then
+        modShortcuts.TakeShortcutKeys
+        mShortcutsOn = True
+    Else
         DeleteShortcuts
-        Exit Sub
     End If
-
-    On Error Resume Next
-    Application.OnKey "+^1", QualifiedMacro("ToggleNumberFormats2")   'Ctrl-Shift-1
-    Application.OnKey "+^2", QualifiedMacro("ToggleNumberScale2")     'Ctrl-Shift-2
-    Application.OnKey "+^3", QualifiedMacro("ToggleFontSize2")        'Ctrl-Shift-3
-    Application.OnKey "+^4", QualifiedMacro("ToggleFonts2")           'Ctrl-Shift-4
-    Application.OnKey "+^5", QualifiedMacro("ToggleDateFormats2")     'Ctrl-Shift-5
-    Application.OnKey "+^6", QualifiedMacro("ToggleFontColors2")      'Ctrl-Shift-6
-    Application.OnKey "+^7", QualifiedMacro("ToggleFillColors2")      'Ctrl-Shift-7
-    Application.OnKey "+^R", QualifiedMacro("FillRight2")             'Ctrl-Shift-R
-    Application.OnKey "+^D", QualifiedMacro("FillDown2")              'Ctrl-Shift-D
-    Application.OnKey "+^U", QualifiedMacro("ToggleFormulaBar2")      'Ctrl-Shift-U
-    mShortcutsOn = True
 End Sub
 
 
@@ -85,17 +54,8 @@ Public Sub DeleteShortcuts()
 'Hands every key back to Excel. Called when the add-in unloads, so XL Edge does
 'not leave keys hijacked in a session that is still running.
 
+    modShortcuts.ReleaseShortcutKeys
     On Error Resume Next
-    Application.OnKey "+^1"
-    Application.OnKey "+^2"
-    Application.OnKey "+^3"
-    Application.OnKey "+^4"
-    Application.OnKey "+^5"
-    Application.OnKey "+^6"
-    Application.OnKey "+^7"
-    Application.OnKey "+^R"
-    Application.OnKey "+^D"
-    Application.OnKey "+^U"
     Application.OnKey "{F1}"      'restores Help if an older build disabled it
     mShortcutsOn = False
 End Sub
@@ -403,7 +363,7 @@ Sub ToggleDateFormats(control As IRibbonControl)
     ToggleDateFormats2
 End Sub
 
-' v2.43: split out so Ctrl-Shift-5 can call it (OnKey cannot pass the ribbon's
+' v2.43: split out so a shortcut key can call it (OnKey cannot pass the ribbon's
 ' control argument). Ctrl-Shift-5 is Excel's own Percent Style key, which XL Edge
 ' takes over while its shortcuts are on, as it does for 1-4, 6 and 7.
 Sub ToggleDateFormats2()

@@ -233,6 +233,7 @@ Public Function ApplySettings(ByVal consts As Collection, ByVal companies As Var
     If TypeName(Application.Caller) = "Range" Then Exit Function   ' never from a worksheet cell
     On Error GoTo Failed
     Dim item As Variant, applied As Long, skipped As Long, mismatch As String
+    modShortcuts.NoteKeysInUse                       ' before the chosen keys change
 
     ' Settings: only keys this version knows. A key the old version had but this
     ' one dropped is skipped; a key that is new in this version keeps its default.
@@ -287,6 +288,7 @@ Public Function ApplySettings(ByVal consts As Collection, ByVal companies As Var
     End If
 
     AddInStorage.SaveStorage
+    modFinancial_Standards.CreateShortcuts           ' the keys just brought in, straight away
     msg = "Carried over " & applied & " settings, " & CountOf(companies) & " companies and " & _
           lambdas.count & " LAMBDAs." & IIf(skipped > 0, " (" & skipped & " setting(s) not used by this version were skipped.)", "")
     ApplySettings = True

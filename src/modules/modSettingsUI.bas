@@ -35,6 +35,7 @@ Public Sub LaunchSettings()
     Dim f As frmXLEdgeSettings
     Set f = New frmXLEdgeSettings           ' explicit instance, not the default one
     modModernUI.CenterOnExcel f
+    modShortcuts.NoteKeysInUse              ' so keys the user gives up can be handed back to Excel
     f.Show vbModal
 
     Dim didSave As Boolean

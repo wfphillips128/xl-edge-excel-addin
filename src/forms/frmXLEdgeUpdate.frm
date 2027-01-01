@@ -26,45 +26,36 @@ Option Explicit
 Private lblTitle As MSForms.label
 Private lblSub   As MSForms.label
 Private txtNotes As MSForms.TextBox
-
-Private WithEvents cmdInstall As MSForms.CommandButton
-Attribute cmdInstall.VB_VarHelpID = -1
-Private WithEvents cmdSkip    As MSForms.CommandButton
-Attribute cmdSkip.VB_VarHelpID = -1
-Private WithEvents cmdLater   As MSForms.CommandButton
-Attribute cmdLater.VB_VarHelpID = -1
+Private btnInstall As clsFlatButton
+Private btnSkip    As clsFlatButton
+Private btnLater   As clsFlatButton
+Private mButtons   As Collection
+Private WithEvents cmdEnter  As MSForms.CommandButton     ' only on What's new: Enter must never install
+Attribute cmdEnter.VB_VarHelpID = -1
+Private WithEvents cmdEscape As MSForms.CommandButton
+Attribute cmdEscape.VB_VarHelpID = -1
 
 Private mChoice As String
 
 Private Const MARGIN_L As Single = 14
 Private Const BODY_W   As Single = 448
 Private Const BTN_W    As Single = 104
-Private Const BTN_H    As Single = 24
+Private Const BTN_T    As Single = 350
 
 Public Property Get choice() As String
     choice = mChoice                       ' "install", "skip", "later" ("" = closed)
 End Property
 
 Private Sub UserForm_Initialize()
-    Me.width = 476
-    Me.Height = 420
+    Me.width = BODY_W + 2 * MARGIN_L + (Me.width - Me.InsideWidth)
+    Me.Height = BTN_T + 24 + 12 + (Me.Height - Me.InsideHeight)
+    modModernUI.StyleForm Me
+    Set mButtons = New Collection
 
-    Set lblTitle = Me.Controls.Add("Forms.Label.1", "lblTitle", True)
-    With lblTitle
-        .Left = MARGIN_L: .top = 12: .width = BODY_W: .Height = 22
-        .Font.size = 13
-        .Font.bold = True
-    End With
-
-    Set lblSub = Me.Controls.Add("Forms.Label.1", "lblSub", True)
-    With lblSub
-        .Left = MARGIN_L: .top = 36: .width = BODY_W: .Height = 28
-        .WordWrap = True
-    End With
-
-    Set txtNotes = Me.Controls.Add("Forms.TextBox.1", "txtNotes", True)
+    Set lblTitle = modModernUI.AddLabel(Me, "lblTitle", "", MARGIN_L, 10, BODY_W, 24, False, True, 13)
+    Set lblSub = modModernUI.AddLabel(Me, "lblSub", "", MARGIN_L, 36, BODY_W, 28, True)
+    Set txtNotes = modModernUI.AddText(Me, "txtNotes", MARGIN_L, 68, BODY_W, 270)
     With txtNotes
-        .Left = MARGIN_L: .top = 68: .width = BODY_W: .Height = 270
         .Multiline = True
         .WordWrap = True
         .ScrollBars = fmScrollBarsVertical
@@ -72,21 +63,14 @@ Private Sub UserForm_Initialize()
         .TabStop = False
     End With
 
-    Set cmdInstall = AddButton("cmdInstall", "Install now", MARGIN_L + BODY_W - 3 * BTN_W - 16)
-    Set cmdSkip = AddButton("cmdSkip", "Skip this version", MARGIN_L + BODY_W - 2 * BTN_W - 8)
-    Set cmdLater = AddButton("cmdLater", "Not now", MARGIN_L + BODY_W - BTN_W)
-    cmdLater.Cancel = True                 ' Esc = Not now
+    Set btnInstall = modModernUI.AddFlatButton(Me, Me, "install", "Install now", MARGIN_L + BODY_W - 3 * BTN_W - 16, BTN_T, BTN_W, 24, True)
+    Set btnSkip = modModernUI.AddFlatButton(Me, Me, "skip", "Skip this version", MARGIN_L + BODY_W - 2 * BTN_W - 8, BTN_T, BTN_W, 24)
+    Set btnLater = modModernUI.AddFlatButton(Me, Me, "later", "Not now", MARGIN_L + BODY_W - BTN_W, BTN_T, BTN_W, 24)
+    mButtons.Add btnInstall
+    mButtons.Add btnSkip
+    mButtons.Add btnLater
+    Set cmdEscape = modModernUI.AddEscapeButton(Me)        ' Esc = Not now
 End Sub
-
-Private Function AddButton(ByVal nm As String, ByVal caption As String, ByVal leftPos As Single) As MSForms.CommandButton
-    Dim b As MSForms.CommandButton
-    Set b = Me.Controls.Add("Forms.CommandButton.1", nm, True)
-    With b
-        .caption = caption
-        .Left = leftPos: .top = 350: .width = BTN_W: .Height = BTN_H
-    End With
-    Set AddButton = b
-End Function
 
 ' A newer version is available.
 Public Sub Prepare(ByVal currentVersion As String, ByVal newVersion As String, ByVal notes As String)
@@ -106,10 +90,10 @@ Public Sub PrepareNotes(ByVal title As String, ByVal notes As String)
     txtNotes.top = 40
     txtNotes.Height = 298
     txtNotes.text = notes
-    cmdInstall.Visible = False
-    cmdSkip.Visible = False
-    cmdLater.caption = "Close"
-    cmdLater.Default = True
+    btnInstall.LabelControl.Visible = False
+    btnSkip.LabelControl.Visible = False
+    btnLater.LabelControl.caption = "Close"
+    Set cmdEnter = modModernUI.AddEnterButton(Me)
     ScrollToTop
 End Sub
 
@@ -118,19 +102,21 @@ Private Sub ScrollToTop()
     txtNotes.SelStart = 0
 End Sub
 
-Private Sub cmdInstall_Click()
-    mChoice = "install"
+Public Sub OnFlatButton(ByVal key As String)
+    mChoice = key                          ' the buttons' keys are the choices
     Me.Hide
 End Sub
 
-Private Sub cmdSkip_Click()
-    mChoice = "skip"
-    Me.Hide
+Private Sub cmdEnter_Click()
+    OnFlatButton "later"
 End Sub
 
-Private Sub cmdLater_Click()
-    mChoice = "later"
-    Me.Hide
+Private Sub cmdEscape_Click()
+    OnFlatButton "later"
+End Sub
+
+Private Sub UserForm_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
 End Sub
 
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)

@@ -52,10 +52,10 @@ Private txtNTicks As MSForms.TextBox
 Private txtLead As MSForms.TextBox
 Private txtFloorHead As MSForms.TextBox
 
-Private WithEvents cmdOK As MSForms.CommandButton
-Attribute cmdOK.VB_VarHelpID = -1
-Private WithEvents cmdCancel As MSForms.CommandButton
-Attribute cmdCancel.VB_VarHelpID = -1
+Private cmdOK As clsFlatButton
+Private WithEvents cmdEscape As MSForms.CommandButton
+Attribute cmdEscape.VB_VarHelpID = -1
+Private mButtons As Collection
 
 ' --- state
 Private mOK As Boolean
@@ -85,6 +85,8 @@ Private Sub BuildLayout()
     Me.caption = "Create Panel Chart"
     Me.width = w
     Me.Height = 520
+    modModernUI.StyleForm Me
+    Set mButtons = New Collection
 
     ' ---------------------------------------------------------------- source
     y = 8
@@ -92,13 +94,8 @@ Private Sub BuildLayout()
     lblSource.WordWrap = True
     y = y + 32
 
-    Set optSelection = Me.Controls.Add("Forms.OptionButton.1", "optSelection", True)
-    Place optSelection, L, y, 210, 16
-    optSelection.caption = "Use my selection"
-
-    Set optPlaceholder = Me.Controls.Add("Forms.OptionButton.1", "optPlaceholder", True)
-    Place optPlaceholder, L + 220, y, 220, 16
-    optPlaceholder.caption = "Placeholder data I will paste over"
+    Set optSelection = modModernUI.AddOption(Me, "optSelection", "Use my selection", L, y, 210, "source")
+    Set optPlaceholder = modModernUI.AddOption(Me, "optPlaceholder", "Placeholder data I will paste over", L + 220, y, 220, "source")
     y = y + 24
 
     AddRule L, y, w - 34
@@ -106,10 +103,7 @@ Private Sub BuildLayout()
 
     ' ------------------------------------------------------------------ grid
     AddLabel "lblKind", L, y + 3, 90, 14, "Chart kind"
-    Set cboKind = Me.Controls.Add("Forms.ComboBox.1", "cboKind", True)
-    Place cboKind, L + 92, y, 140, 18
-    ' A free-text kind is a validation problem invented for no reason.
-    cboKind.Style = fmStyleDropDownList
+    Set cboKind = modModernUI.AddCombo(Me, "cboKind", L + 92, y, 140, Array())      ' pick from the list only
     Dim k As Long
     For k = PK_FIRST To PK_LAST
         cboKind.AddItem KindLabel(k)
@@ -135,7 +129,7 @@ Private Sub BuildLayout()
     ' against the TRANSPOSED geometry, with the numbers changing under the
     ' cursor rather than after the build.
     Set lblShape = AddLabel("lblShape", L, y, w - 34, 14, "")
-    lblShape.ForeColor = RGB(0, 96, 0)
+    lblShape.ForeColor = modModernUI.UI_ACCENT
     y = y + 18
 
     Set lblWarn = AddLabel("lblWarn", L, y, w - 34, 28, "")
@@ -209,17 +203,12 @@ Private Sub BuildLayout()
     y = y + 32
 
     ' ---------------------------------------------------------------- buttons
-    Set cmdOK = Me.Controls.Add("Forms.CommandButton.1", "cmdOK", True)
-    Place cmdOK, w - 200, y, 80, 22
-    ' Captioned Create, and deliberately NOT .Default: with a default button,
-    ' Enter after typing a value builds the chart when the user meant "apply
-    ' this edit".
-    cmdOK.caption = "Create"
-
-    Set cmdCancel = Me.Controls.Add("Forms.CommandButton.1", "cmdCancel", True)
-    Place cmdCancel, w - 110, y, 80, 22
-    cmdCancel.caption = "Cancel"
-    cmdCancel.Cancel = True
+    ' Enter deliberately does nothing here: after typing a value it would build
+    ' the chart when the user meant "apply this edit".
+    Set cmdOK = modModernUI.AddFlatButton(Me, Me, "create", "Create", w - 200, y, 80, 24, True)
+    mButtons.Add cmdOK
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "cancel", "Cancel", w - 110, y, 80, 24)
+    Set cmdEscape = modModernUI.AddEscapeButton(Me)
 
     Me.Height = y + 68
 End Sub
@@ -333,7 +322,7 @@ Private Sub Revalidate()
     If Len(problem) = 0 Then problem = SheetNameProblem(txtSheetName.text)
 
     If Len(problem) > 0 Then
-        lblWarn.ForeColor = RGB(192, 0, 0)
+        lblWarn.ForeColor = modModernUI.UI_ERROR
         lblWarn.caption = problem
         cmdOK.Enabled = False
         Exit Sub
@@ -355,7 +344,7 @@ Private Sub Revalidate()
 
 Broken:
     lblShape.caption = ""
-    lblWarn.ForeColor = RGB(192, 0, 0)
+    lblWarn.ForeColor = modModernUI.UI_ERROR
     lblWarn.caption = "Check the numbers."
     cmdOK.Enabled = False
 End Sub
@@ -408,18 +397,25 @@ Private Sub optPlaceholder_Change()
     Revalidate
 End Sub
 
-Private Sub cmdOK_Click()
-    Revalidate
-    If Not cmdOK.Enabled Then Exit Sub
-    mOK = True
+Public Sub OnFlatButton(ByVal key As String)
+    If key = "create" Then
+        Revalidate
+        If Not cmdOK.Enabled Then Exit Sub
+        mOK = True
+    Else
+        mOK = False
+    End If
     ' Hide, never Unload. Unloading destroys these variables and the launcher
     ' would have nothing left to read.
     Me.Hide
 End Sub
 
-Private Sub cmdCancel_Click()
-    mOK = False
-    Me.Hide
+Private Sub cmdEscape_Click()
+    OnFlatButton "cancel"
+End Sub
+
+Private Sub UserForm_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
 End Sub
 
 Private Sub UserForm_QueryClose(Cancel As Integer, CloseMode As Integer)
@@ -524,36 +520,20 @@ End Property
 '  Control factory
 ' ============================================================================
 
-Private Sub Place(ByVal c As Object, ByVal x As Single, ByVal y As Single, _
-                  ByVal w As Single, ByVal h As Single)
-    c.Left = x: c.top = y: c.width = w: c.Height = h
-End Sub
-
 Private Function AddLabel(ByVal nm As String, ByVal x As Single, ByVal y As Single, _
                           ByVal w As Single, ByVal h As Single, _
                           ByVal caption As String) As MSForms.label
-    Dim c As MSForms.label
-    Set c = Me.Controls.Add("Forms.Label.1", nm, True)
-    Place c, x, y, w, h
-    c.caption = caption
-    Set AddLabel = c
+    Set AddLabel = modModernUI.AddLabel(Me, nm, caption, x, y, w, h)
 End Function
 
 Private Function AddText(ByVal nm As String, ByVal x As Single, ByVal y As Single, _
                          ByVal w As Single) As MSForms.TextBox
-    Dim c As MSForms.TextBox
-    Set c = Me.Controls.Add("Forms.TextBox.1", nm, True)
-    Place c, x, y, w, 18
-    Set AddText = c
+    Set AddText = modModernUI.AddText(Me, nm, x, y, w)
 End Function
 
 Private Function AddCheck(ByVal nm As String, ByVal x As Single, ByVal y As Single, _
                           ByVal w As Single, ByVal caption As String) As MSForms.CheckBox
-    Dim c As MSForms.CheckBox
-    Set c = Me.Controls.Add("Forms.CheckBox.1", nm, True)
-    Place c, x, y, w, 16
-    c.caption = caption
-    Set AddCheck = c
+    Set AddCheck = modModernUI.AddCheck(Me, nm, caption, x, y, w)
 End Function
 
 ' A one-pixel label standing in for a horizontal rule. MSForms has no
@@ -563,11 +543,9 @@ Private Sub AddRule(ByVal x As Single, ByVal y As Single, ByVal w As Single)
     Static n As Long
     n = n + 1
     Dim c As MSForms.label
-    Set c = Me.Controls.Add("Forms.Label.1", "lblRule" & n, True)
-    Place c, x, y, w, 1
-    c.BackColor = RGB(200, 200, 200)
+    Set c = AddLabel("lblRule" & n, x, y, w, 1, "")
+    c.BackColor = modModernUI.UI_BORDER
     c.BackStyle = fmBackStyleOpaque
-    c.caption = ""
 End Sub
 
 

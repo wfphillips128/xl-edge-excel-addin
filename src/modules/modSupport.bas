@@ -42,7 +42,8 @@ Public Function SupportInfoText(Optional ByVal probeNetwork As Boolean = False) 
     s = s & "Add-in file: " & ThisWorkbook.FullName & vbCrLf
     s = s & "Excel add-ins folder: " & Application.UserLibraryPath & vbCrLf
     s = s & "Access to the VBA project object model: " & VbomAccess() & vbCrLf
-    s = s & "Keyboard shortcuts: " & IIf(modFinancial_Standards.XLEdgeShortcutsActive(), "XL Edge's", "Excel's own") & vbCrLf
+    s = s & "Keyboard shortcuts: " & IIf(modFinancial_Standards.XLEdgeShortcutsActive(), _
+            "XL Edge's, with Ctrl-Shift: " & modShortcuts.ShortcutsInUse(), "Excel's own") & vbCrLf
     s = s & "Settings export file: " & IIf(Len(Dir(modSettingsTransfer.DefaultSettingsPath())) > 0, _
                                           modSettingsTransfer.DefaultSettingsPath(), "none") & vbCrLf
     s = s & modUpdate.StateText()

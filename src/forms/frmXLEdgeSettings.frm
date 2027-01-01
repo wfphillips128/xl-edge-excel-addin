@@ -16,40 +16,38 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ----------------------------------------------------------------------------
-'  Controls, created at run time in UserForm_Initialize.
-'
-'  WithEvents is what lets a control created in code still fire Click events.
-'  A control dragged on in the designer gets that wiring for free; one added
-'  with Controls.Add does not, unless it is assigned to a WithEvents variable.
-'  Controls we never need to react to (labels, text boxes) are declared plain.
+'  Settings, on three flat tabs: Constants, Companies, Shortcuts.
+'  Controls are created at run time with modModernUI's helpers. WithEvents is what lets
+'  a control created in code still fire events; controls we never react to are plain.
 ' ----------------------------------------------------------------------------
-Private mpgSettings   As MSForms.MultiPage
 Private lblConstName  As MSForms.label
 Private lblHint       As MSForms.label
 Private txtValue      As MSForms.TextBox
 Private txtCompany    As MSForms.TextBox
 Private cboValue      As MSForms.ComboBox       ' v2.4: Yes / No settings
+Private chkShortcuts  As MSForms.CheckBox
+Private lblKeyProblem As MSForms.label
+Private cboKey(1 To 10) As MSForms.ComboBox     ' SHORTCUT_COUNT of them
+Private lblUse(1 To 10) As MSForms.label
 
 Private WithEvents lstConstants As MSForms.ListBox
 Attribute lstConstants.VB_VarHelpID = -1
-Private WithEvents cmdUpdate    As MSForms.CommandButton
-Attribute cmdUpdate.VB_VarHelpID = -1
 Private WithEvents lstCompanies As MSForms.ListBox
 Attribute lstCompanies.VB_VarHelpID = -1
-Private WithEvents cmdAdd       As MSForms.CommandButton
-Attribute cmdAdd.VB_VarHelpID = -1
-Private WithEvents cmdEdit      As MSForms.CommandButton
-Attribute cmdEdit.VB_VarHelpID = -1
-Private WithEvents cmdRemove    As MSForms.CommandButton
-Attribute cmdRemove.VB_VarHelpID = -1
-Private WithEvents cmdUp        As MSForms.CommandButton
-Attribute cmdUp.VB_VarHelpID = -1
-Private WithEvents cmdDown      As MSForms.CommandButton
-Attribute cmdDown.VB_VarHelpID = -1
-Private WithEvents cmdSave      As MSForms.CommandButton
-Attribute cmdSave.VB_VarHelpID = -1
-Private WithEvents cmdCancel    As MSForms.CommandButton
-Attribute cmdCancel.VB_VarHelpID = -1
+Private WithEvents fraConst   As MSForms.Frame
+Attribute fraConst.VB_VarHelpID = -1
+Private WithEvents fraComp    As MSForms.Frame
+Attribute fraComp.VB_VarHelpID = -1
+Private WithEvents fraKeys    As MSForms.Frame
+Attribute fraKeys.VB_VarHelpID = -1
+Private WithEvents cmdEscape  As MSForms.CommandButton
+Attribute cmdEscape.VB_VarHelpID = -1
+Private lblTabLine As MSForms.label
+Private btnUpdate  As clsFlatButton
+Private mTabs(0 To 2) As clsFlatButton
+Private mButtons   As Collection
+Private mWatches   As Collection
+Private mLoading   As Boolean
 
 ' ----------------------------------------------------------------------------
 '  Working copies.
@@ -82,146 +80,147 @@ Private Sub UserForm_Initialize()
     RefreshConstantList
     RefreshCompanyList
     ShowSelectedConstant
+    LoadShortcuts
+    ShowTab 0
 End Sub
 
 Private Sub BuildLayout()
+    Dim i As Long, caps As Variant
     Me.caption = "XL Edge Settings"
-    Me.width = 486
-    Me.Height = 412
+    Me.width = 480 + (Me.width - Me.InsideWidth)
+    Me.Height = 400 + (Me.Height - Me.InsideHeight)
+    modModernUI.StyleForm Me
+    Set mButtons = New Collection
+    Set mWatches = New Collection
 
-    Set mpgSettings = Me.Controls.Add("Forms.MultiPage.1", "mpgSettings", True)
-    With mpgSettings
-        .Left = 6: .top = 6: .width = 468: .Height = 336
-        .Pages(0).caption = "Constants"
-        .Pages(1).caption = "Companies"
-    End With
+    caps = Array("Constants", "Companies", "Shortcuts")
+    For i = 0 To 2
+        Set mTabs(i) = modModernUI.AddFlatButton(Me, Me, "tab" & i, CStr(caps(i)), 12 + i * 100, 10, 96, 24)
+        mButtons.Add mTabs(i)
+    Next i
+    Set lblTabLine = modModernUI.AddLabel(Me, "lblTabLine", "", 12, 34, 96, 3)
+    lblTabLine.BackStyle = 1
+    lblTabLine.BackColor = modModernUI.UI_ACCENT
 
-    BuildConstantsPage mpgSettings.Pages(0)
-    BuildCompaniesPage mpgSettings.Pages(1)
+    Set fraConst = modModernUI.AddPanel(Me, "fraConst", 12, 44, 456, 312)
+    BuildConstantsPage
+    Set fraComp = modModernUI.AddPanel(Me, "fraComp", 12, 44, 456, 312)
+    BuildCompaniesPage
+    Set fraKeys = modModernUI.AddPanel(Me, "fraKeys", 12, 44, 456, 312)
+    BuildShortcutsPage
 
-    Set cmdSave = Me.Controls.Add("Forms.CommandButton.1", "cmdSave", True)
-    With cmdSave
-        .caption = "Save": .Left = 296: .top = 350: .width = 84: .Height = 24
-        ' Deliberately NOT .Default. With a default button, pressing Enter after
-        ' typing a value would save and close the form -- when what the user
-        ' almost certainly meant was "apply this one edit". Save stays a
-        ' deliberate click.
-    End With
-
-    Set cmdCancel = Me.Controls.Add("Forms.CommandButton.1", "cmdCancel", True)
-    With cmdCancel
-        .caption = "Cancel": .Left = 386: .top = 350: .width = 84: .Height = 24
-        .Cancel = True                     ' Esc closes the form
-    End With
+    ' Enter deliberately does nothing: after typing a value it would save and close the form, when
+    ' what the user almost certainly meant was "apply this one edit". Save stays a click.
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "save", "Save", 294, 364, 84, 24, True)
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "cancel", "Cancel", 384, 364, 84, 24)
+    Set cmdEscape = modModernUI.AddEscapeButton(Me)
 End Sub
 
-Private Sub BuildConstantsPage(ByVal pg As Object)
-    Dim c As Object
+Private Sub ShowTab(ByVal idx As Long)
+    fraConst.Visible = (idx = 0)
+    fraComp.Visible = (idx = 1)
+    fraKeys.Visible = (idx = 2)
+    lblTabLine.Left = mTabs(idx).LabelControl.Left
+End Sub
 
-    Set c = pg.Controls.Add("Forms.Label.1", "lblListHdr", True)
-    With c
-        .caption = "Click a setting to edit its value:"
-        .Left = 8: .top = 6: .width = 400: .Height = 12
-    End With
+Private Sub BuildConstantsPage()
+    modModernUI.AddLabel fraConst, "lblListHdr", "Click a setting to edit its value:", 0, 4, 400, 14, True
+    Set lstConstants = modModernUI.AddList(fraConst, "lstConstants", 0, 20, 454, 176)
+    lstConstants.ColumnCount = 2
+    lstConstants.ColumnWidths = "200 pt;246 pt"
 
-    Set lstConstants = pg.Controls.Add("Forms.ListBox.1", "lstConstants", True)
-    With lstConstants
-        .Left = 8: .top = 20: .width = 440: .Height = 168
-        .ColumnCount = 2
-        .ColumnWidths = "190 pt;244 pt"
-        .ColumnHeads = False
-    End With
-
-    Set lblConstName = pg.Controls.Add("Forms.Label.1", "lblConstName", True)
-    With lblConstName
-        .caption = ""
-        .Left = 8: .top = 194: .width = 440: .Height = 12
-        .Font.bold = True
-    End With
-
-    Set txtValue = pg.Controls.Add("Forms.TextBox.1", "txtValue", True)
-    With txtValue
-        .Left = 8: .top = 210: .width = 346: .Height = 34
-        .Multiline = True                  ' the footer text is long
-        .WordWrap = True
-        .EnterKeyBehavior = False
-    End With
+    Set lblConstName = modModernUI.AddLabel(fraConst, "lblConstName", "", 0, 204, 454, 14, False, True)
+    Set txtValue = modModernUI.AddText(fraConst, "txtValue", 0, 220, 356, 34)
+    txtValue.Multiline = True                  ' the footer text is long
+    txtValue.WordWrap = True
+    txtValue.EnterKeyBehavior = False
 
     ' A Yes / No setting is edited with this drop-down instead of the text box; it
     ' sits in the same spot, and ShowSelectedConstant shows whichever one applies.
-    Set cboValue = pg.Controls.Add("Forms.ComboBox.1", "cboValue", True)
-    With cboValue
-        .Left = 8: .top = 210: .width = 120: .Height = 18
-        .Style = fmStyleDropDownList       ' pick from the list only - no typing
-        .AddItem "Yes"
-        .AddItem "No"
-        .Visible = False
-    End With
+    Set cboValue = modModernUI.AddCombo(fraConst, "cboValue", 0, 220, 120, Array("Yes", "No"))
+    cboValue.Visible = False
 
-    Set cmdUpdate = pg.Controls.Add("Forms.CommandButton.1", "cmdUpdate", True)
-    With cmdUpdate
-        .caption = "Update": .Left = 360: .top = 210: .width = 88: .Height = 24
-    End With
-
-    Set lblHint = pg.Controls.Add("Forms.Label.1", "lblHint", True)
-    With lblHint
-        .caption = ""
-        .Left = 8: .top = 250: .width = 440: .Height = 52
-        .WordWrap = True
-    End With
+    Set btnUpdate = modModernUI.AddFlatButton(fraConst, Me, "update", "Update", 364, 220, 90, 24)
+    mButtons.Add btnUpdate
+    Set lblHint = modModernUI.AddLabel(fraConst, "lblHint", "", 0, 260, 454, 50, True)
 End Sub
 
-Private Sub BuildCompaniesPage(ByVal pg As Object)
-    Dim c As Object
+Private Sub BuildCompaniesPage()
+    Dim i As Long, keys As Variant, caps As Variant, tops As Variant
+    modModernUI.AddLabel fraComp, "lblCoHdr", "Names cycled by the Insert Company Name button:", 0, 4, 400, 14, True
+    Set lstCompanies = modModernUI.AddList(fraComp, "lstCompanies", 0, 20, 320, 222)
+    Set txtCompany = modModernUI.AddText(fraComp, "txtCompany", 0, 250, 320)
+    modModernUI.AddLabel fraComp, "lblCoTip", "Type a name above, then Add. Select a row and use Rename or Remove. " & _
+                         "Order here is the order the button cycles through.", 0, 276, 454, 30, True
+    keys = Array("add", "rename", "remove", "up", "down")
+    caps = Array("Add", "Rename...", "Remove", "Move Up", "Move Down")
+    tops = Array(20, 48, 76, 114, 142)
+    For i = 0 To 4
+        mButtons.Add modModernUI.AddFlatButton(fraComp, Me, CStr(keys(i)), CStr(caps(i)), 330, tops(i), 124, 24)
+    Next i
+End Sub
 
-    Set c = pg.Controls.Add("Forms.Label.1", "lblCoHdr", True)
-    With c
-        .caption = "Names cycled by the Insert Company Name button:"
-        .Left = 8: .top = 6: .width = 400: .Height = 12
-    End With
+Private Sub BuildShortcutsPage()
+    Dim i As Long, n As Long, t As Single, items() As String, w As clsComboWatch
+    Set chkShortcuts = modModernUI.AddCheck(fraKeys, "chkShortcuts", "Use the XL Edge shortcuts", 0, 2, 300)
+    ReDim items(0 To Len(modShortcuts.SHORTCUT_CHOICES))
+    items(0) = "Off"
+    For n = 1 To Len(modShortcuts.SHORTCUT_CHOICES)
+        items(n) = "Ctrl-Shift-" & Mid$(modShortcuts.SHORTCUT_CHOICES, n, 1)
+    Next n
+    t = 26
+    For i = 1 To modShortcuts.SHORTCUT_COUNT
+        modModernUI.AddLabel fraKeys, "lblKey" & i, modShortcuts.ShortcutName(i), 0, t + 3, 166, 14
+        Set cboKey(i) = modModernUI.AddCombo(fraKeys, "cboKey" & i, 168, t, 92, items)
+        Set lblUse(i) = modModernUI.AddLabel(fraKeys, "lblUse" & i, "", 268, t + 3, 186, 14, True)
+        Set w = New clsComboWatch
+        w.Watch cboKey(i), Me, CStr(i)
+        mWatches.Add w
+        t = t + 23.5
+    Next i
+    Set lblKeyProblem = modModernUI.AddLabel(fraKeys, "lblKeyProblem", "", 0, 264, 454, 14)
+    lblKeyProblem.ForeColor = modModernUI.UI_ERROR
+    modModernUI.AddLabel fraKeys, "lblKeyTip", "Off leaves the key to Excel. Changes apply when you click Save.", 0, 288, 320, 14, True
+    mButtons.Add modModernUI.AddFlatButton(fraKeys, Me, "resetkeys", "Reset to defaults", 330, 284, 124, 24)
+End Sub
 
-    Set lstCompanies = pg.Controls.Add("Forms.ListBox.1", "lstCompanies", True)
-    With lstCompanies
-        .Left = 8: .top = 20: .width = 306: .Height = 216
-    End With
+' ============================================================================
+'  Shortcuts page
+' ============================================================================
+Private Sub LoadShortcuts()
+    chkShortcuts.value = AddInStorage.USE_XLEDGE_SHORTCUTS
+    ShowKeys modShortcuts.ParseShortcutKeys(AddInStorage.SHORTCUT_KEYS)
+End Sub
 
-    Set txtCompany = pg.Controls.Add("Forms.TextBox.1", "txtCompany", True)
-    With txtCompany
-        .Left = 8: .top = 244: .width = 306: .Height = 18
-    End With
+Private Sub ShowKeys(ByVal keys As Variant)
+    Dim i As Long
+    mLoading = True
+    For i = 1 To modShortcuts.SHORTCUT_COUNT
+        If Len(keys(i)) = 0 Then cboKey(i).ListIndex = 0 Else cboKey(i).ListIndex = InStr(modShortcuts.SHORTCUT_CHOICES, keys(i))
+    Next i
+    mLoading = False
+    OnComboChange ""
+End Sub
 
-    Set c = pg.Controls.Add("Forms.Label.1", "lblCoTip", True)
-    With c
-        .caption = "Type a name above, then Add. Select a row and use Rename or Remove. " & _
-                   "Order here is the order the button cycles through."
-        .Left = 8: .top = 266: .width = 440: .Height = 30
-        .WordWrap = True
-    End With
+Private Function ShownKeys() As Variant
+    Dim k() As String, i As Long
+    ReDim k(1 To modShortcuts.SHORTCUT_COUNT)
+    For i = 1 To modShortcuts.SHORTCUT_COUNT
+        If cboKey(i).ListIndex > 0 Then k(i) = Mid$(modShortcuts.SHORTCUT_CHOICES, cboKey(i).ListIndex, 1)
+    Next i
+    ShownKeys = k
+End Function
 
-    Set cmdAdd = pg.Controls.Add("Forms.CommandButton.1", "cmdAdd", True)
-    With cmdAdd
-        .caption = "Add": .Left = 324: .top = 20: .width = 124: .Height = 24
-    End With
-
-    Set cmdEdit = pg.Controls.Add("Forms.CommandButton.1", "cmdEdit", True)
-    With cmdEdit
-        .caption = "Rename": .Left = 324: .top = 48: .width = 124: .Height = 24
-    End With
-
-    Set cmdRemove = pg.Controls.Add("Forms.CommandButton.1", "cmdRemove", True)
-    With cmdRemove
-        .caption = "Remove": .Left = 324: .top = 76: .width = 124: .Height = 24
-    End With
-
-    Set cmdUp = pg.Controls.Add("Forms.CommandButton.1", "cmdUp", True)
-    With cmdUp
-        .caption = "Move Up": .Left = 324: .top = 112: .width = 124: .Height = 24
-    End With
-
-    Set cmdDown = pg.Controls.Add("Forms.CommandButton.1", "cmdDown", True)
-    With cmdDown
-        .caption = "Move Down": .Left = 324: .top = 140: .width = 124: .Height = 24
-    End With
+' Any of the key lists changed (called by clsComboWatch).
+Public Sub OnComboChange(ByVal key As String)
+    Dim i As Long, k As Variant, use As String
+    If mLoading Then Exit Sub
+    k = ShownKeys()
+    For i = 1 To modShortcuts.SHORTCUT_COUNT
+        use = modShortcuts.ExcelsOwnUse(k(i))
+        lblUse(i).caption = IIf(Len(use) > 0, "In Excel: " & use, "")
+    Next i
+    lblKeyProblem.caption = modShortcuts.ShortcutClash(k)
 End Sub
 
 ' ============================================================================
@@ -238,7 +237,7 @@ Private Function KeyType(ByVal key As String) As eValType
             KeyType = vtDate
         Case "MYFOOTER"
             KeyType = vtText
-        Case "USE_XLEDGE_SHORTCUTS", "CHECK_FOR_UPDATES"
+        Case "CHECK_FOR_UPDATES"
             KeyType = vtYesNo
         Case Else
             KeyType = vtNumber
@@ -253,11 +252,11 @@ Private Function KeyHint(ByVal key As String) As String
         Case "ITD_START"
             KeyHint = "Inception-to-date start. The earliest date any ITD timeline filter reaches back to."
         Case "FORMULABAR_HEIGHT_SM"
-            KeyHint = "Collapsed formula bar height, in lines. Toggled by Ctrl-Shift-U " & _
-                      "(when the XL Edge shortcuts are on) or the ribbon button."
+            KeyHint = "Collapsed formula bar height, in lines. Used by the Expand and " & _
+                      "Collapse Formula Bar command."
         Case "FORMULABAR_HEIGHT_LG"
-            KeyHint = "Expanded formula bar height, in lines. Toggled by Ctrl-Shift-U " & _
-                      "(when the XL Edge shortcuts are on) or the ribbon button."
+            KeyHint = "Expanded formula bar height, in lines. Used by the Expand and " & _
+                      "Collapse Formula Bar command."
         Case "HEADER_ROW_HEIGHT_SINGLE"
             KeyHint = "Row height, in points, for a pivot header that occupies one row."
         Case "HEADER_ROW_HEIGHT_MULTI"
@@ -272,10 +271,6 @@ Private Function KeyHint(ByVal key As String) As String
         Case "MYFOOTER"
             KeyHint = "Confidentiality text printed in the page footer. Plain wording only -- " & _
                       "the point size is applied automatically from FOOTER_FONT_SIZE."
-        Case "USE_XLEDGE_SHORTCUTS"
-            KeyHint = "Yes: XL Edge's Ctrl-Shift keys (1, 2, 3, 4, 6, 7 for the formatting " & _
-                      "toggles; U formula bar; R and D fill right / down). No: Excel's own " & _
-                      "shortcuts stay as they are. Takes effect as soon as you click Save."
         Case "CHECK_FOR_UPDATES"
             If modEdition.UPDATES_ENABLED Then
                 KeyHint = "Yes: once a day, a few seconds after Excel starts, XL Edge reads one small file " & _
@@ -295,8 +290,6 @@ End Function
 ' with a question-style label shows that instead. The key itself never changes.
 Private Function KeyLabel(ByVal key As String) As String
     Select Case UCase$(Trim$(key))
-        Case "USE_XLEDGE_SHORTCUTS"
-            KeyLabel = "Use the XL Edge Shortcuts?"
         Case "CHECK_FOR_UPDATES"
             KeyLabel = "Check for XL Edge updates?"
         Case Else
@@ -311,6 +304,11 @@ Private Function TypeLabel(ByVal t As eValType) As String
         Case vtYesNo:  TypeLabel = "Yes / No"
         Case Else:     TypeLabel = "number"
     End Select
+End Function
+
+' These two are set on the Shortcuts page, so the Constants list leaves them out.
+Private Function IsShortcutKey(ByVal key As String) As Boolean
+    IsShortcutKey = (StrComp(key, "USE_XLEDGE_SHORTCUTS", vbTextCompare) = 0 Or StrComp(key, "SHORTCUT_KEYS", vbTextCompare) = 0)
 End Function
 
 ' Format a stored value for display.
@@ -376,8 +374,11 @@ Private Sub RefreshConstantList()
     lstConstants.Clear
     Dim i As Long
     For i = 1 To mCount
-        lstConstants.AddItem KeyLabel(mKeys(i))
-        lstConstants.List(lstConstants.ListCount - 1, 1) = DisplayValue(mKeys(i), mVals(i))
+        If Not IsShortcutKey(mKeys(i)) Then
+            lstConstants.AddItem KeyLabel(mKeys(i))
+            lstConstants.List(lstConstants.ListCount - 1, 1) = DisplayValue(mKeys(i), mVals(i))
+            lstConstants.List(lstConstants.ListCount - 1, 2) = i          ' not shown: which setting this row is
+        End If
     Next i
 
     If keep >= 0 And keep < lstConstants.ListCount Then
@@ -404,9 +405,14 @@ Private Sub RefreshCompanyList()
     End If
 End Sub
 
+' Which setting is selected: its place in mKeys, 0 for none.
+Private Function SelectedConstant() As Long
+    If lstConstants.ListIndex >= 0 Then SelectedConstant = CLng(lstConstants.List(lstConstants.ListIndex, 2))
+End Function
+
 Private Sub ShowSelectedConstant()
     Dim i As Long
-    i = lstConstants.ListIndex + 1                 ' ListIndex is 0-based
+    i = SelectedConstant()
     If i < 1 Or i > mCount Then
         lblConstName.caption = ""
         lblHint.caption = ""
@@ -414,7 +420,7 @@ Private Sub ShowSelectedConstant()
         txtValue.Enabled = False
         txtValue.Visible = True
         cboValue.Visible = False
-        cmdUpdate.Enabled = False
+        btnUpdate.Enabled = False
         Exit Sub
     End If
 
@@ -423,7 +429,7 @@ Private Sub ShowSelectedConstant()
     txtValue.Visible = Not yn
     cboValue.Visible = yn
     txtValue.Enabled = True
-    cmdUpdate.Enabled = True
+    btnUpdate.Enabled = True
     lblConstName.caption = KeyLabel(mKeys(i)) & "   (" & TypeLabel(KeyType(mKeys(i))) & ")"
     lblHint.caption = KeyHint(mKeys(i))
     If yn Then
@@ -442,9 +448,9 @@ Private Sub lstConstants_Click()
     ShowSelectedConstant
 End Sub
 
-Private Sub cmdUpdate_Click()
+Private Sub UpdateConstant()
     Dim i As Long
-    i = lstConstants.ListIndex + 1
+    i = SelectedConstant()
     If i < 1 Or i > mCount Then Exit Sub
 
     Dim raw As String
@@ -511,7 +517,7 @@ End Sub
 '  Companies page events
 ' ============================================================================
 
-Private Sub cmdAdd_Click()
+Private Sub AddCompany()
     Dim s As String
     s = Trim$(txtCompany.text)
     If Len(s) = 0 Then
@@ -532,7 +538,7 @@ Private Sub cmdAdd_Click()
     txtCompany.SetFocus
 End Sub
 
-Private Sub cmdEdit_Click()
+Private Sub RenameCompany()
     Dim i As Long
     i = lstCompanies.ListIndex + 1
     If i < 1 Then
@@ -541,8 +547,9 @@ Private Sub cmdEdit_Click()
     End If
 
     Dim s As String
-    s = Trim$(InputBox("New name:", "Rename Company", mCompanies(i)))
-    If Len(s) = 0 Then Exit Sub                 ' cancelled or cleared
+    If Not modPrompts.AskText("Rename Company", "New name:", mCompanies(i), s) Then Exit Sub
+    s = Trim$(s)
+    If Len(s) = 0 Then Exit Sub
     If StrComp(s, mCompanies(i), vbTextCompare) <> 0 Then
         If CompanyExists(s) Then
             MsgBox "'" & s & "' is already in the list.", vbInformation, "XL Edge Settings"
@@ -557,7 +564,7 @@ Private Sub cmdEdit_Click()
     lstCompanies.ListIndex = i - 1
 End Sub
 
-Private Sub cmdRemove_Click()
+Private Sub RemoveCompany()
     Dim i As Long
     i = lstCompanies.ListIndex + 1
     If i < 1 Then
@@ -577,14 +584,6 @@ Private Sub cmdRemove_Click()
             lstCompanies.ListIndex = lstCompanies.ListCount - 1
         End If
     End If
-End Sub
-
-Private Sub cmdUp_Click()
-    MoveCompany -1
-End Sub
-
-Private Sub cmdDown_Click()
-    MoveCompany 1
 End Sub
 
 Private Sub MoveCompany(ByVal delta As Long)
@@ -630,7 +629,7 @@ End Function
 '  Save / Cancel
 ' ============================================================================
 
-Private Sub cmdSave_Click()
+Private Sub SaveAll()
     On Error GoTo Failed
 
     If Not AddInStorage.StorageReady() Then
@@ -641,9 +640,21 @@ Private Sub cmdSave_Click()
         Exit Sub
     End If
 
+    If Len(modShortcuts.ShortcutClash(ShownKeys())) > 0 Then
+        ShowTab 2                           ' the page says which key is used twice
+        Exit Sub
+    End If
+
+    ' A settings table from before 2.47 has no row for the keys.
+    If Not AddInStorage.HasConstant("SHORTCUT_KEYS") Then
+        AddInStorage.EnsureConstant "SHORTCUT_KEYS", modShortcuts.ShortcutKeysText(ShownKeys())
+    End If
+
     Dim failedKeys As String
     Dim i As Long
     For i = 1 To mCount
+        If StrComp(mKeys(i), "USE_XLEDGE_SHORTCUTS", vbTextCompare) = 0 Then mVals(i) = IIf(chkShortcuts.value, "Yes", "No")
+        If StrComp(mKeys(i), "SHORTCUT_KEYS", vbTextCompare) = 0 Then mVals(i) = modShortcuts.ShortcutKeysText(ShownKeys())
         If Not AddInStorage.SetConstant(mKeys(i), mVals(i)) Then
             failedKeys = failedKeys & vbCrLf & "   " & mKeys(i) & _
                          "  -  " & AddInStorage.LastError
@@ -686,8 +697,39 @@ Failed:
            "Error " & Err.Number & ": " & Err.description, vbExclamation, "XL Edge Settings"
 End Sub
 
-Private Sub cmdCancel_Click()
+Public Sub OnFlatButton(ByVal key As String)
+    Select Case key
+        Case "tab0", "tab1", "tab2": ShowTab CLng(Right$(key, 1))
+        Case "update": UpdateConstant
+        Case "add": AddCompany
+        Case "rename": RenameCompany
+        Case "remove": RemoveCompany
+        Case "up": MoveCompany -1
+        Case "down": MoveCompany 1
+        Case "resetkeys": ShowKeys modShortcuts.DefaultShortcutKeys()
+        Case "save": SaveAll
+        Case "cancel": Me.Hide
+    End Select
+End Sub
+
+Private Sub cmdEscape_Click()
     Me.Hide
+End Sub
+
+Private Sub UserForm_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
+End Sub
+
+Private Sub fraConst_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
+End Sub
+
+Private Sub fraComp_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
+End Sub
+
+Private Sub fraKeys_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
 End Sub
 
 ' True if the user saved rather than cancelled.
@@ -699,7 +741,3 @@ End Sub
 Public Property Get Saved() As Boolean
     Saved = mSaved
 End Property
-
-
-
-

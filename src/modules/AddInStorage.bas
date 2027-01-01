@@ -452,6 +452,11 @@ Public Property Get USE_XLEDGE_SHORTCUTS() As Boolean
     USE_XLEDGE_SHORTCUTS = ConstYesNo("USE_XLEDGE_SHORTCUTS", DEF_USE_XLEDGE_SHORTCUTS)
 End Property
 
+' v2.47. The chosen shortcut keys as text; modShortcuts reads it ("" = the defaults).
+Public Property Get SHORTCUT_KEYS() As String
+    SHORTCUT_KEYS = ConstString("SHORTCUT_KEYS", "")
+End Property
+
 ' The footer prose WITHOUT the size code -- what the settings form shows and
 ' edits. Keep these two in sync if the storage key ever changes.
 Public Property Get FooterTextRaw() As String

@@ -82,7 +82,7 @@ Public Sub SetUpList(ByVal title As String, ByVal prompt As String, ByVal items 
     Dim t As Single, i As Long, n As Long, o As MSForms.OptionButton
     t = AddQuestion(title, prompt)
     n = UBound(items) - LBound(items) + 1
-    Set lstItems = modModernUI.AddList(Me, "lstItems", M, t, W, n * 12.5 + 6)
+    Set lstItems = modModernUI.AddList(Me, "lstItems", M, t, W, n * 13.5 + 8)
     For i = LBound(items) To UBound(items)
         lstItems.AddItem CStr(items(i))
     Next i
