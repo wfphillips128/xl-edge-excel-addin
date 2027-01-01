@@ -46,6 +46,14 @@ Public Sub ShowModelMap(control As IRibbonControl)
     modModelMap.UI_ShowModelMap
 End Sub
 
+Public Sub ShowReconcile(control As IRibbonControl)
+    modReconcile.UI_ReconcileLists
+End Sub
+
+Public Sub ShowCopyStyles(control As IRibbonControl)
+    modCopyStyles.UI_CopyStyles
+End Sub
+
 Public Sub ShowLambdaSolver(control As IRibbonControl)
     modSolverUI.UI_ShowLambdaSolver
 End Sub

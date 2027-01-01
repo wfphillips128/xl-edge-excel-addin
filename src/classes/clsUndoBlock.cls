@@ -225,7 +225,7 @@ Private Function ReadValue(ByVal r As Range, ByVal p As Long, ByVal isOne As Boo
         Case P_FITALIC: x = Num(r.Font.Italic)
         Case P_FUNDER: x = Num(r.Font.Underline)
         Case P_FSTRIKE: x = Num(r.Font.Strikethrough)
-        Case P_FCOLOR: x = ColorText(r.Font, isOne)
+        Case P_FCOLOR: x = modUndo.ColorAsText(r.Font, isOne)
         Case P_FILL: x = FillText(r, isOne)
         Case P_HALIGN: x = Num(r.HorizontalAlignment)
         Case P_VALIGN: x = Num(r.VerticalAlignment)
@@ -288,41 +288,6 @@ Private Function BorderIndex(ByVal p As Long) As Long
     BorderIndex = Choose(p - P_BLEFT + 1, xlLeft, xlRight, xlTop, xlBottom, xlDiagonalDown, xlDiagonalUp)
 End Function
 
-' A font, fill or border color: automatic, a theme color with its tint, or a fixed color.
-Private Function ColorText(ByVal o As Object, ByVal isOne As Boolean) As Variant
-    Dim ci As Variant, th As Variant, col As Variant
-    ColorText = Null
-    ci = o.ColorIndex
-    col = o.color
-    If IsNull(ci) Or IsNull(col) Then Exit Function
-    If ci = xlColorIndexAutomatic Then ColorText = "A": Exit Function
-    th = 0
-    On Error Resume Next                             ' no theme color is an error, not a zero
-    th = o.ThemeColor
-    On Error GoTo 0
-    If IsNull(th) Then Exit Function
-    If th > 0 Then
-        If IsNull(o.TintAndShade) Then Exit Function
-        ColorText = "T" & th & ";" & Trim$(Str$(Round(o.TintAndShade, 4)))
-    Else
-        ' Some objects answer 0 (black) instead of Null when the colors differ.
-        If col = 0 And Not isOne Then Exit Function
-        ColorText = "C" & CStr(CLng(col))
-    End If
-End Function
-
-Private Sub SetColor(ByVal o As Object, ByVal v As String)
-    Dim parts As Variant
-    Select Case Left$(v, 1)
-        Case "A": o.ColorIndex = xlColorIndexAutomatic
-        Case "T"
-            parts = VBA.Split(Mid$(v, 2), ";")
-            o.ThemeColor = CLng(parts(0))
-            o.TintAndShade = Val(parts(1))
-        Case "C": o.color = CLng(Mid$(v, 2))
-    End Select
-End Sub
-
 Private Function FillText(ByVal r As Range, ByVal isOne As Boolean) As Variant
     Dim pat As Variant, main As Variant
     FillText = Null
@@ -333,7 +298,7 @@ Private Function FillText(ByVal r As Range, ByVal isOne As Boolean) As Variant
         mProblem = "a gradient fill in " & r.Worksheet.name & "!" & r.Cells(1, 1).Address(False, False)
         Exit Function
     End If
-    main = ColorText(r.Interior, isOne)
+    main = modUndo.ColorAsText(r.Interior, isOne)
     If IsNull(main) Then Exit Function
     If pat = xlPatternSolid Then
         FillText = "S/" & main
@@ -353,7 +318,7 @@ Private Sub SetFill(ByVal r As Range, ByVal v As String)
         r.Interior.Pattern = CLng(parts(0))
         r.Interior.PatternColor = CLng(parts(2))
     End If
-    SetColor r.Interior, CStr(parts(1))
+    modUndo.SetColorFromText r.Interior, CStr(parts(1))
 End Sub
 
 Private Function BorderText(ByVal b As Border, ByVal isOne As Boolean) As Variant
@@ -362,7 +327,7 @@ Private Function BorderText(ByVal b As Border, ByVal isOne As Boolean) As Varian
     If IsNull(b.LineStyle) Then Exit Function
     If b.LineStyle = xlLineStyleNone Then BorderText = "N": Exit Function
     If IsNull(b.weight) Then Exit Function
-    col = ColorText(b, isOne)
+    col = modUndo.ColorAsText(b, isOne)
     If IsNull(col) Then Exit Function
     BorderText = b.LineStyle & "/" & b.weight & "/" & col
 End Function
@@ -373,7 +338,7 @@ Private Sub SetBorder(ByVal b As Border, ByVal v As String)
     parts = VBA.Split(v, "/")
     b.LineStyle = CLng(parts(0))
     b.weight = CLng(parts(1))
-    SetColor b, CStr(parts(2))
+    modUndo.SetColorFromText b, CStr(parts(2))
 End Sub
 
 Private Function ValidationText(ByVal r As Range) As String
@@ -391,7 +356,7 @@ End Function
 
 Private Function FontText(ByVal f As Object) As String
     FontText = f.name & "^" & Num(f.Size) & "^" & Num(f.bold) & "^" & Num(f.Italic) & "^" & Num(f.Underline) & "^" & _
-               Num(f.Strikethrough) & "^" & Num(f.Superscript) & "^" & Num(f.Subscript) & "^" & ColorText(f, True) & "^" & f.ThemeFont
+               Num(f.Strikethrough) & "^" & Num(f.Superscript) & "^" & Num(f.Subscript) & "^" & modUndo.ColorAsText(f, True) & "^" & f.ThemeFont
 End Function
 
 Private Function RichText(ByVal r As Range, ByVal isOne As Boolean) As Variant
@@ -431,7 +396,7 @@ Private Sub SetRich(ByVal c As Range, ByVal v As String)
                 .Subscript = False
             End If
         End With
-        SetColor c.Characters(CLng(a(0)), CLng(a(1))).Font, CStr(a(10))
+        modUndo.SetColorFromText c.Characters(CLng(a(0)), CLng(a(1))).Font, CStr(a(10))
     Next x
 End Sub
 
@@ -602,7 +567,7 @@ Private Sub WriteValue(ByVal r As Range, ByVal p As Long, ByVal v As String)
         Case P_FITALIC: r.Font.Italic = (Val(v) <> 0)
         Case P_FUNDER: r.Font.Underline = Val(v)
         Case P_FSTRIKE: r.Font.Strikethrough = (Val(v) <> 0)
-        Case P_FCOLOR: SetColor r.Font, v
+        Case P_FCOLOR: modUndo.SetColorFromText r.Font, v
         Case P_FILL: SetFill r, v
         Case P_HALIGN: r.HorizontalAlignment = Val(v)
         Case P_VALIGN: r.VerticalAlignment = Val(v)

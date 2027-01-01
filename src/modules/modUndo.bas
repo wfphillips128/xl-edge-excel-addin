@@ -259,6 +259,45 @@ Private Function Unreachable(ByVal b As clsUndoBlock) As String
     End If
 End Function
 
+' ----------------------------------------------------------------------------
+'  Colors as text, shared by clsUndoBlock and modCopyStyles
+' ----------------------------------------------------------------------------
+
+' A font, fill or border color: automatic, a theme color with its tint, or a fixed color.
+Public Function ColorAsText(ByVal o As Object, ByVal isOne As Boolean) As Variant
+    Dim ci As Variant, th As Variant, col As Variant
+    ColorAsText = Null
+    ci = o.ColorIndex
+    col = o.color
+    If IsNull(ci) Or IsNull(col) Then Exit Function
+    If ci = xlColorIndexAutomatic Then ColorAsText = "A": Exit Function
+    th = 0
+    On Error Resume Next                             ' no theme color is an error, not a zero
+    th = o.ThemeColor
+    On Error GoTo 0
+    If IsNull(th) Then Exit Function
+    If th > 0 Then
+        If IsNull(o.TintAndShade) Then Exit Function
+        ColorAsText = "T" & th & ";" & Trim$(Str$(Round(o.TintAndShade, 4)))
+    Else
+        ' Some objects answer 0 (black) instead of Null when the colors differ.
+        If col = 0 And Not isOne Then Exit Function
+        ColorAsText = "C" & CStr(CLng(col))
+    End If
+End Function
+
+Public Sub SetColorFromText(ByVal o As Object, ByVal v As String)
+    Dim parts As Variant
+    Select Case Left$(v, 1)
+        Case "A": o.ColorIndex = xlColorIndexAutomatic
+        Case "T"
+            parts = Split(Mid$(v, 2), ";")
+            o.ThemeColor = CLng(parts(0))
+            o.TintAndShade = Val(parts(1))
+        Case "C": o.color = CLng(Mid$(v, 2))
+    End Select
+End Sub
+
 ' For the checks: what Undo would take back, "" when nothing.
 Public Function UndoTitle() As String
     UndoTitle = mTitle
