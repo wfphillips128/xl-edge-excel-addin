@@ -16,115 +16,65 @@ Attribute VB_Exposed = False
 Option Explicit
 
 ' ----------------------------------------------------------------------------
-'  Controls, created at run time in UserForm_Initialize.
-'
-'  WithEvents is what lets a control created in code still fire Click events.
-'  A control dragged on in the designer gets that wiring for free; one added
-'  with Controls.Add does not, unless it is assigned to a WithEvents variable.
-'  Only the button needs it -- labels and the licence box are never clicked.
+'  About XL Edge: name, version and license. Every string comes from modAbout.
+'  Controls are created at run time with modModernUI's helpers.
 ' ----------------------------------------------------------------------------
-Private lblTitle     As MSForms.label
-Private lblVersion   As MSForms.label
-Private lblLicHdr    As MSForms.label
-Private txtLicense   As MSForms.TextBox
+Private WithEvents cmdEnter As MSForms.CommandButton
+Attribute cmdEnter.VB_VarHelpID = -1
+Private WithEvents cmdEscape As MSForms.CommandButton
+Attribute cmdEscape.VB_VarHelpID = -1
+Private mButtons As Collection
 
-Private WithEvents cmdClose As MSForms.CommandButton
-Attribute cmdClose.VB_VarHelpID = -1
-
-' Layout constants, so the panel and the button stay aligned if you move one.
-Private Const MARGIN_L   As Single = 14
-Private Const BODY_W     As Single = 408
-Private Const BTN_W      As Single = 84
-Private Const BTN_H      As Single = 24
-
-' ============================================================================
-'  Setup
-' ============================================================================
+Private Const MARGIN_L As Single = 14
+Private Const BODY_W   As Single = 408
 
 Private Sub UserForm_Initialize()
-    BuildLayout
-    FillText
-End Sub
-
-Private Sub BuildLayout()
+    Dim rule As MSForms.label, txtLicense As MSForms.TextBox
     Me.caption = "About " & XLEDGE_NAME
-    Me.width = 436
-    Me.Height = 386
+    Me.width = BODY_W + 2 * MARGIN_L + (Me.width - Me.InsideWidth)
+    Me.Height = 358 + (Me.Height - Me.InsideHeight)
+    modModernUI.StyleForm Me
+    Set mButtons = New Collection
 
-    Dim c As Object
+    modModernUI.AddLabel Me, "lblTitle", XLEDGE_NAME, MARGIN_L, 10, BODY_W, 24, False, True, 14
+    modModernUI.AddLabel Me, "lblVersion", modAbout.VersionString(), MARGIN_L, 36, BODY_W, 14, True
+    Set rule = modModernUI.AddLabel(Me, "lblRule", "", MARGIN_L, 58, BODY_W, 1)
+    rule.BackStyle = 1
+    rule.BackColor = modModernUI.UI_BORDER
+    modModernUI.AddLabel Me, "lblLicHdr", "License", MARGIN_L, 68, BODY_W, 14, False, True
 
-    Set lblTitle = Me.Controls.Add("Forms.Label.1", "lblTitle", True)
-    With lblTitle
-        .Left = MARGIN_L: .top = 12: .width = BODY_W: .Height = 22
-        .Font.size = 14
-        .Font.bold = True
-    End With
-
-    Set lblVersion = Me.Controls.Add("Forms.Label.1", "lblVersion", True)
-    With lblVersion
-        .Left = MARGIN_L: .top = 36: .width = BODY_W: .Height = 14
-    End With
-
-    ' A 1-point-tall label with a fill is the cheapest horizontal rule MSForms
-    ' offers -- there is no line control on a UserForm.
-    Set c = Me.Controls.Add("Forms.Label.1", "lblRule", True)
-    With c
-        .caption = ""
-        .Left = MARGIN_L: .top = 58: .width = BODY_W: .Height = 1
-        .BackColor = &H80000010                ' system button-shadow grey
-    End With
-
-    Set lblLicHdr = Me.Controls.Add("Forms.Label.1", "lblLicHdr", True)
-    With lblLicHdr
-        .caption = "License"
-        .Left = MARGIN_L: .top = 68: .width = BODY_W: .Height = 14
-        .Font.bold = True
-    End With
-
-    Set txtLicense = Me.Controls.Add("Forms.TextBox.1", "txtLicense", True)
+    Set txtLicense = modModernUI.AddText(Me, "txtLicense", MARGIN_L, 86, BODY_W, 228)
     With txtLicense
-        .Left = MARGIN_L: .top = 86: .width = BODY_W: .Height = 224
         .Multiline = True
         .WordWrap = True
         .ScrollBars = fmScrollBarsVertical
-        ' Locked, not Enabled = False. A locked box still lets the user select
-        ' and Ctrl-C the licence text -- which is the point of showing it --
-        ' while a disabled one greys it out and blocks copying.
+        ' Locked, not Enabled = False: a locked box still lets the user select and copy the
+        ' license text, while a disabled one grays it out and blocks copying.
         .Locked = True
         .TabStop = False
+        .text = modAbout.LicenseText()
     End With
 
-    Set cmdClose = Me.Controls.Add("Forms.CommandButton.1", "cmdClose", True)
-    With cmdClose
-        .caption = "Close"
-        .Left = MARGIN_L + BODY_W - BTN_W: .top = 322: .width = BTN_W: .Height = BTN_H
-        .Default = True                        ' Enter closes
-        .Cancel = True                         ' Esc closes
-    End With
-End Sub
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "close", "Close", MARGIN_L + BODY_W - 84, 324, 84, 24, True)
+    Set cmdEnter = modModernUI.AddEnterButton(Me)
+    Set cmdEscape = modModernUI.AddEscapeButton(Me)
 
-' Every string on the form comes from modAbout -- see the header note.
-Private Sub FillText()
-    lblTitle.caption = XLEDGE_NAME
-    lblVersion.caption = modAbout.VersionString()
-    txtLicense.text = modAbout.LicenseText()
-
-    ' Put the caret at the top. Assigning .Text leaves the selection at the end
-    ' of the string, which on a scrolling box means it opens showing the LAST
-    ' paragraph -- the disclaimer -- instead of the first.
-    '
-    ' On Error Resume Next because SelStart touches a control that has not been
-    ' painted yet; cosmetic scroll position is never worth failing the form for.
-    On Error Resume Next
+    On Error Resume Next                             ' start at the top; the position is only cosmetic
     txtLicense.SelStart = 0
-    On Error GoTo 0
 End Sub
 
-' ============================================================================
-'  Events
-' ============================================================================
-
-Private Sub cmdClose_Click()
+Public Sub OnFlatButton(ByVal key As String)
     Unload Me
 End Sub
 
+Private Sub cmdEnter_Click()
+    Unload Me
+End Sub
+
+Private Sub cmdEscape_Click()
+    Unload Me
+End Sub
+
+Private Sub UserForm_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
+End Sub

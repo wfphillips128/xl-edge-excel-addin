@@ -58,7 +58,12 @@ def main(xlam):
                     # Workbook Analysis: private modules, so the names do not exist for a cell.
                     "=CountOf(1)", "=SheetNames()", "=Reconciliation()", "=ScopeText()",
                     # Model Map: private modules too.
-                    "=MapReady()", "=MapStat(1,1)", "=MapMarkerAt(1,1,1)", "=MapReading(0)", "=MapChecks()"]
+                    "=MapReady()", "=MapStat(1,1)", "=MapMarkerAt(1,1,1)", "=MapReading(0)", "=MapChecks()",
+                    # 2.47: Undo, shortcuts, Reconcile and prompts: FromCell guards.
+                    "=UndoTitle()", "=KeysTaken()", "=ShortcutsInUse()", "=ReconKeys()",
+                    "=AskText(\"a\",\"b\",\"c\",\"d\")", "=AskNumber(\"a\",\"b\",\"c\",1)", "=AskChoice(\"a\",\"b\",\"c\",1)",
+                    "=ConfirmWithoutUndo(\"a\",\"b\")", "=Remember(\"a\",B1,1)", "=RememberSelection(\"a\",1)", "=AddToUndo(B1,1)",
+                    "=ReconcileLists(B1:C9,1,0,2,B1:C9,1,0,2,0,FALSE,TRUE,FALSE)"]
         lambdas_before = s.run("AddInStorage.LambdaCount")
         for i, f in enumerate(formulas, start=1):
             ws.Cells(i, 1).Formula = f

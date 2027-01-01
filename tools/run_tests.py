@@ -48,8 +48,8 @@ def main():
     ok = all(together(
         ("release build, both editions", [build], {"XLEDGE_DIST": RELEASE_DIST}),
         ("test build, both editions (hooks kept)", [build], {"XLEDGE_TESTS": "1", "XLEDGE_DIST": TEST_DIST}),
-        ("test build pretending to be 2.47 (updater)", [build, "--edition", "main"],
-             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.47"}),
+        ("test build pretending to be 2.48 (updater)", [build, "--edition", "main"],
+             {"XLEDGE_TESTS": "1", "XLEDGE_DIST": NEWER_DIST, "XLEDGE_TEST_VERSION": "2.48"}),
     ))
     if not ok:
         print("builds failed - tests not run")
@@ -70,7 +70,13 @@ def main():
         ("LAMBDA library import from Excel", [os.path.join(tests, "test_lambda_import.py"), test_xlam]),
         ("windows open over Excel, on its monitor", [os.path.join(tests, "test_window_position.py"), test_xlam]),
         ("Formula Problems", [os.path.join(tests, "test_problems.py")]),
+        ("productivity commands (one cell, gaps, text)", [os.path.join(tests, "test_productivity.py"), test_xlam]),
+        ("shortcut keys each user chooses", [os.path.join(tests, "test_shortcuts.py"), test_xlam]),
+        ("Reconcile Two Lists", [os.path.join(tests, "test_reconcile.py"), test_xlam]),
+        ("Copy Styles Between Workbooks", [os.path.join(tests, "test_copy_styles.py"), test_xlam]),
     ) + [
+        # on its own: it runs four hidden Excels itself
+        step("Undo for every covered command", [os.path.join(tests, "test_undo.py"), test_xlam]),
         step("updater end to end (local feed)", [os.path.join(tests, "test_update.py"),
              test_xlam, os.path.join(NEWER_DIST, "main", "XL Edge.xlam")]),
         step("upgrade from hand-built 2.41, editions kept apart", [os.path.join(tests, "test_takeover.py")]),

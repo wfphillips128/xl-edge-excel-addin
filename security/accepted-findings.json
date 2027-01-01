@@ -4,19 +4,37 @@
    "scanner": "mraptor",
    "rule": "SUSPICIOUS:AWX",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:0d353d6f48a9d76bc28a01769f718de985c92b210d12e9581041fedbcd719f7f",
+   "sha256": "code:add023c330a00d74aa99cdf1312121292bc546a6e29233e23d3119f1a79c4a5a",
    "reason": "MacroRaptor's whole-file verdict from three yes/no flags. A: code runs when the add-in loads (Workbook_Open: shortcuts, events, scheduling the update check). W: files are written on an export the user asks for (SaveAs, ADODB.Stream), as a temporary copy of a workbook the user picked to import (OpenToRead, deleted right after reading), and by the updater when the user clicks Install now (the verified download, written with Open ... For Binary / Put into Excel's add-ins folder). X: set by CreateObject (WinHttp, Scripting.Dictionary, Scripting.FileSystemObject, ADODB.Stream, vbscript.regexp, htmlfile) by Application.Run (during an update, asks the older XL Edge that is already loaded for its version and edition), and by the words 'run'/'call' in messages. No Shell, no Declare (Windows API), no SendKeys, no automatic download, no other program started.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBA Stomping",
    "path": "built/XL Edge.xlam",
-   "sha256": "code:0d353d6f48a9d76bc28a01769f718de985c92b210d12e9581041fedbcd719f7f",
+   "sha256": "code:add023c330a00d74aa99cdf1312121292bc546a6e29233e23d3119f1a79c4a5a",
    "reason": "Known false positive of olevba's heuristic (it compares keywords in the compiled code with the source text). It is reported on the hand-built 2.41 files as well as on builds from tools/build.py, which compiles the source in Excel immediately before saving.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:mCombo_Change",
+   "path": "src/classes/clsComboWatch.cls",
+   "sha256": "0b2df862536c22d6253804e4f0c04c2120e3f498766282007e27377d66d3d24d",
+   "reason": "A change in one of the key drop-downs on Settings > Shortcuts tells that form which drop-down changed. It runs only while Settings is open.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CallByName",
+   "path": "src/classes/clsComboWatch.cls",
+   "sha256": "0b2df862536c22d6253804e4f0c04c2120e3f498766282007e27377d66d3d24d",
+   "reason": "Calls one fixed procedure, OnComboChange, on XL Edge's own Settings form when a key drop-down changes. The name is a constant, never text from a file or a user. Same technique as clsFlatButton.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -44,6 +62,69 @@
    "reason": "clsFlatButton (the LAMBDA Solver forms) calls its own form's OnFlatButton procedure when a flat button is clicked: CallByName mHost, \"OnFlatButton\", VbMethod, mKey. The procedure name is fixed text and the key is the button's own name; nothing from a cell, a file or the network decides what is called.",
    "reviewer": "W Phillips",
    "expires": "2027-12-05"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/classes/clsUndoBlock.cls",
+   "sha256": "ddfff961c86166304fe35c18dec800046a683b588a7d8ac3e2fd2fa96f10a985",
+   "reason": "Chr$(1) marks a remembered cell as a formula, an array formula or part of a dynamic array, so it cannot be confused with the user's own text.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/classes/clsUndoBlock.cls",
+   "sha256": "ddfff961c86166304fe35c18dec800046a683b588a7d8ac3e2fd2fa96f10a985",
+   "reason": "Scripting.Dictionary only: collects each merged area once while Undo remembers merged cells.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/classes/clsUndoBlock.cls",
+   "sha256": "ddfff961c86166304fe35c18dec800046a683b588a7d8ac3e2fd2fa96f10a985",
+   "reason": "False positive: \"run\" is the name of an array that holds a run of neighboring cells to write back. Nothing is started.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmCopyStyles.frm",
+   "sha256": "d4c20f738f72ccceafb50511b63567eb64cce9609f6b167c1865e405783954f3",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cboFrom_Change",
+   "path": "src/forms/frmCopyStyles.frm",
+   "sha256": "d4c20f738f72ccceafb50511b63567eb64cce9609f6b167c1865e405783954f3",
+   "reason": "Choosing another source workbook clears the ticks and lists that workbook's styles. Nothing is copied until Copy styles is clicked.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:chkBuiltIn_Click",
+   "path": "src/forms/frmCopyStyles.frm",
+   "sha256": "d4c20f738f72ccceafb50511b63567eb64cce9609f6b167c1865e405783954f3",
+   "reason": "Shows or hides Excel's own styles in the list, and unticks the ones it hides.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/forms/frmCopyStyles.frm",
+   "sha256": "d4c20f738f72ccceafb50511b63567eb64cce9609f6b167c1865e405783954f3",
+   "reason": "Scripting.Dictionary only: the names of the ticked styles.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -146,39 +227,102 @@
   },
   {
    "scanner": "olevba",
-   "rule": "AutoExec:cboKind_Change",
+   "rule": "AutoExec:UserForm_MouseMove",
    "path": "src/forms/frmPanelChart.frm",
-   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
-   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "sha256": "373924f0388cebcef7ed56f6f9dd11eb1f1333e8a7b00dee9fa6b313b03f2cbf",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
-   "rule": "AutoExec:cmdOK_Click",
+   "rule": "AutoExec:cboKind_Change",
    "path": "src/forms/frmPanelChart.frm",
-   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
+   "sha256": "373924f0388cebcef7ed56f6f9dd11eb1f1333e8a7b00dee9fa6b313b03f2cbf",
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmPanelChart.frm",
+   "sha256": "373924f0388cebcef7ed56f6f9dd11eb1f1333e8a7b00dee9fa6b313b03f2cbf",
+   "reason": "The Esc key cancels the Create Panel Chart window.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Create",
    "path": "src/forms/frmPanelChart.frm",
-   "sha256": "177fdc65a6b6b3fff1b352fedd1cf8e1282025585bfeca9ed368b3b1aea1e80a",
-   "reason": "Creates chart objects, form controls or sheets in the user's workbook while a tool the user started is running.",
+   "sha256": "373924f0388cebcef7ed56f6f9dd11eb1f1333e8a7b00dee9fa6b313b03f2cbf",
+   "reason": "False positive: the word is in the window title \"Create Panel Chart\" and is the key and caption of its Create button.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
-   "rule": "AutoExec:cmdScan_Click",
+   "rule": "AutoExec:UserForm_MouseMove",
    "path": "src/forms/frmProblems.frm",
-   "sha256": "f2e14ceeb9b6daf1d1bf24d1d7ff2ac8b945ad4e9a35f7118479948013228097",
-   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "sha256": "18186b4d194027c773aa1da7902cc61bc33e46b84597f3fef028ad08d00c6a36",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEnter_Click",
+   "path": "src/forms/frmProblems.frm",
+   "sha256": "18186b4d194027c773aa1da7902cc61bc33e46b84597f3fef028ad08d00c6a36",
+   "reason": "The Enter key presses Scan in Formula Problems.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmPrompt.frm",
+   "sha256": "35f6e955b6b08837c46f5cd31a86132d03d08ed721aecc91f456f5f096718372",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEnter_Click",
+   "path": "src/forms/frmPrompt.frm",
+   "sha256": "35f6e955b6b08837c46f5cd31a86132d03d08ed721aecc91f456f5f096718372",
+   "reason": "The Enter key is OK in the window that asks for a value.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmReconcile.frm",
+   "sha256": "e0fa968a3d214c862ed4fec51d75528e423c28ebd5ea6694b1ab4a03bb57798a",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEscape_Click",
+   "path": "src/forms/frmReconcile.frm",
+   "sha256": "e0fa968a3d214c862ed4fec51d75528e423c28ebd5ea6694b1ab4a03bb57798a",
+   "reason": "The Esc key cancels the Reconcile Two Lists window.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/forms/frmReconcile.frm",
+   "sha256": "e0fa968a3d214c862ed4fec51d75528e423c28ebd5ea6694b1ab4a03bb57798a",
+   "reason": "Chr$(64 + side) is the letter A or B that names a list.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -299,102 +443,165 @@
   },
   {
    "scanner": "olevba",
-   "rule": "AutoExec:cmdClose_Click",
+   "rule": "AutoExec:UserForm_MouseMove",
    "path": "src/forms/frmXLEdgeAbout.frm",
-   "sha256": "acf860f1f676bc5d4e2bbf1856ab40e53f6641ef9c9784f30de14050d6cdbb7b",
-   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "sha256": "2ca66cc6a7db228e96d8bcd3c0b50ceea62606064769a3ca1ade35c49dae9a0f",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEnter_Click",
+   "path": "src/forms/frmXLEdgeAbout.frm",
+   "sha256": "2ca66cc6a7db228e96d8bcd3c0b50ceea62606064769a3ca1ade35c49dae9a0f",
+   "reason": "The Enter key closes the About window.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmXLEdgeSettings.frm",
+   "sha256": "9c1568a4c07e095e1c75fa105b443b60469773951688b37c779084502945fe83",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "AutoExec:lstConstants_Click",
    "path": "src/forms/frmXLEdgeSettings.frm",
-   "sha256": "e6cf210df6ac3646021c6ec1968c2b5acc04b69779460ec7bd766ff20f112a7d",
+   "sha256": "9c1568a4c07e095e1c75fa105b443b60469773951688b37c779084502945fe83",
    "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
-   "rule": "AutoExec:cmdInstall_Click",
-   "path": "src/forms/frmXLEdgeUpdate.frm",
-   "sha256": "1469c682b35de0ba8d8e2d992bf51d9933a80e72e6c7a66d9fe5e988655a2da5",
-   "reason": "An event of a control on one of XL Edge's own forms (a button click, a list or text-box change). It runs only while that form is open and the user clicks or types in it.",
+   "rule": "Suspicious:command",
+   "path": "src/forms/frmXLEdgeSettings.frm",
+   "sha256": "9c1568a4c07e095e1c75fa105b443b60469773951688b37c779084502945fe83",
+   "reason": "False positive: the word is in the descriptions of two settings (\"Collapse Formula Bar command\").",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:UserForm_MouseMove",
+   "path": "src/forms/frmXLEdgeUpdate.frm",
+   "sha256": "a2ce8a805c1732188d0f851e297de4204823b359a309ae08d643f857fa02bec7",
+   "reason": "Moving the mouse off a button removes its hover color (UnhoverAll).",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "AutoExec:cmdEnter_Click",
+   "path": "src/forms/frmXLEdgeUpdate.frm",
+   "sha256": "a2ce8a805c1732188d0f851e297de4204823b359a309ae08d643f857fa02bec7",
+   "reason": "The Enter key closes the What's New window. The button exists only there, so Enter never installs an update.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/AddInStorage.bas",
-   "sha256": "4678efdcdf99b29c4a33ff5135262361bf419c10d4a86791212fdf35095f3a2b",
+   "sha256": "133ed2d2c5c9d50ef82c32ce705950b782f471f85309874d739e90aeda31cd72",
    "reason": "AddInStorage creates Scripting.Dictionary only: an in-memory cache of the settings table (LoadCache) and a position index while rewriting the LAMBDA table.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/AddInStorage.bas",
-   "sha256": "4678efdcdf99b29c4a33ff5135262361bf419c10d4a86791212fdf35095f3a2b",
+   "sha256": "133ed2d2c5c9d50ef82c32ce705950b782f471f85309874d739e90aeda31cd72",
    "reason": "False positive: the word appears in two messages (\"would run into\" another table). Nothing is started.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modCopyStyles.bas",
+   "sha256": "571de5e1c0b038ffc85de069977918a11c5c3a191452e38db0f2d6d2137b5648",
+   "reason": "Scripting.Dictionary only: the style names of a workbook, to see which are taken.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Windows",
+   "path": "src/modules/modCopyStyles.bas",
+   "sha256": "571de5e1c0b038ffc85de069977918a11c5c3a191452e38db0f2d6d2137b5648",
+   "reason": "False positive: wb.Windows is Excel's list of a workbook's windows, used to skip hidden workbooks.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modCopyStyles.bas",
+   "sha256": "571de5e1c0b038ffc85de069977918a11c5c3a191452e38db0f2d6d2137b5648",
+   "reason": "False positive: the word appears in two messages (\"Please open a workbook first\", \"Open both workbooks first\"). The module opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "AutoExec:Auto_Open",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
    "reason": "modFinancial_Standards.Auto_Open only fires when the file is opened as an ordinary workbook (while developing in the .xlsm); it calls CreateShortcuts, the same as Workbook_Open.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "IOC:Application.VBE",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
    "reason": "modFinancial_Standards.OpenVBAEditor2 opens the VBA editor for the user from the Show VBA Editor button. It tries ExecuteMso \"VisualBasic\" first and only falls back to Application.VBE, which needs the user's own Trust Center permission.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
-   "reason": "Chr() builds characters such as quotes and line breaks inside text and formulas.",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
+   "reason": "Chr(10) is a line break in a message that lists cell addresses.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:ChrW",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
-   "reason": "ChrW() builds Unicode characters (for example the Greek lambda used in LAMBDA names) inside text.",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
+   "reason": "ChrW builds the up and down triangles used in number formats.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
    "reason": "vbscript.regexp only: pattern matching on text. It starts no program.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modFinancial_Standards.bas",
-   "sha256": "7f0718b4545431b539d98c16a1506de67ced3c0898bce1002b6978b405ef7b29",
-   "reason": "False positive: the word appears inside messages and form text.",
+   "sha256": "b6265a9c1ee6b6f4d1980d3470e3f87bffeeb20419038522fb71557fbcb51ffd",
+   "reason": "False positive: the font name \"Open Sans\" and the message \"Excel would not open the VBA editor\". The module opens no files.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-24"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -688,46 +895,109 @@
    "scanner": "olevba",
    "rule": "Suspicious:ChrW",
    "path": "src/modules/modProductivity_Code.bas",
-   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
-   "reason": "ChrW() builds Unicode characters (for example the Greek lambda used in LAMBDA names) inside text.",
+   "sha256": "8e514cc1f61240ca4b0e12eb32ce020e63e565bd53306a935ac02d8236b7b060",
+   "reason": "ChrW builds the triangles in number formats and the signs offered by Insert Symbol (checkmark, lambda and so on).",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modProductivity_Code.bas",
-   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
+   "sha256": "8e514cc1f61240ca4b0e12eb32ce020e63e565bd53306a935ac02d8236b7b060",
    "reason": "Scripting.Dictionary (an in-memory list) and htmlfile (puts text on the clipboard when the user chooses a copy command). Neither starts a program.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Put",
+   "path": "src/modules/modProductivity_Code.bas",
+   "sha256": "8e514cc1f61240ca4b0e12eb32ce020e63e565bd53306a935ac02d8236b7b060",
+   "reason": "False positive: the word is in the question \"Put this in the blank cells of the selection\". No file is written.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Windows",
    "path": "src/modules/modProductivity_Code.bas",
-   "sha256": "9f04653af77f4c24ab48342f001fef7cdfb020dfbf2c9e23219e9304028ab310",
+   "sha256": "8e514cc1f61240ca4b0e12eb32ce020e63e565bd53306a935ac02d8236b7b060",
    "reason": "False positive: ActiveWorkbook.Windows(1) (modProductivity_Code) refers to an Excel window object, not to Windows itself.",
    "reviewer": "W Phillips",
-   "expires": "2027-11-23"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/modules/modReconcile.bas",
+   "sha256": "e6ec35aea2c931e9b70d5b3b1744d26dc1edcdf3b6798a26ae7d8d81c37d576c",
+   "reason": "Chr$(64 + side) is the letter A or B that names a list; Chr$(31) separates the two parts of a two-column key.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:ChrW",
+   "path": "src/modules/modReconcile.bas",
+   "sha256": "e6ec35aea2c931e9b70d5b3b1744d26dc1edcdf3b6798a26ae7d8d81c37d576c",
+   "reason": "ChrW$(160) is the non-breaking space, treated as an ordinary space when keys are compared.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:CreateObject",
+   "path": "src/modules/modReconcile.bas",
+   "sha256": "e6ec35aea2c931e9b70d5b3b1744d26dc1edcdf3b6798a26ae7d8d81c37d576c",
+   "reason": "Scripting.Dictionary only: the keys of the two lists, with their row in the result.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modReconcile.bas",
+   "sha256": "e6ec35aea2c931e9b70d5b3b1744d26dc1edcdf3b6798a26ae7d8d81c37d576c",
+   "reason": "False positive: the word appears in two messages (\"Please open a workbook first\", \"another open workbook\"). The module opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:Chr",
+   "path": "src/modules/modReconcileReport.bas",
+   "sha256": "4a6be9f7aa2ca6e6dfe9bceec041a818c1b9a6c0ae8e3e784644dd9df01a17e3",
+   "reason": "Chr$() gives the letter A or B that names a list, and column letters for the Summary formulas.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modReconcileReport.bas",
+   "sha256": "4a6be9f7aa2ca6e6dfe9bceec041a818c1b9a6c0ae8e3e784644dd9df01a17e3",
+   "reason": "False positive: the word is in the note \"Fix them in the source and run it again.\" Nothing is started.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:MkDir",
    "path": "src/modules/modSettingsTransfer.bas",
-   "sha256": "b906eb0c2afbef009c54c32d3cfc551108b7862c53d986ea5058324714168c62",
+   "sha256": "7cebbf011530c5c6f7a1125fe6dfefd3c4a61d33f81c3558b5ba1341d1329b12",
    "reason": "EnsureFolder creates XL Edge's own folder %APPDATA%\\XL Edge\\ (from Application.UserLibraryPath) before Export My Settings saves there.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modSettingsUI.bas",
-   "sha256": "73610d71bd9f6838f7bfb90bcb33c925d77b86130e867bd7012cf21739519d1f",
+   "sha256": "5f9b653276dc31163d44daf54e38921b4fe38f548eb3f9d5fb535b55feba8fd4",
    "reason": "False positive: the word appears in the message \"Could not open XL Edge settings.\"",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -859,37 +1129,55 @@
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
+   "sha256": "4500490f8caee3773a571d274b295182e363dcc9b7de834c5e0088f5ef38bd91",
    "reason": "modSupport.UI_CopySupportInfo creates htmlfile to put the support text on the clipboard (same technique as modProductivity_Code), when the user presses Copy Support Info.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modSupport.bas",
-   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
+   "sha256": "4500490f8caee3773a571d274b295182e363dcc9b7de834c5e0088f5ef38bd91",
    "reason": "Uninstall XL Edge deletes XL Edge's own settings export file (%APPDATA%\\XL Edge\\XL Edge settings.xlsx) only when the user answers Yes to 'Also forget XL Edge's saved state'.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:VBProject",
    "path": "src/modules/modSupport.bas",
-   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
+   "sha256": "4500490f8caee3773a571d274b295182e363dcc9b7de834c5e0088f5ef38bd91",
    "reason": "Copy Support Info only READS ThisWorkbook.VBProject.Name to report whether 'Trust access to the VBA project object model' is on. Nothing in the project is changed.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Windows",
    "path": "src/modules/modSupport.bas",
-   "sha256": "efcd1efd974ff133e315ebb86128d451998f58cc23e25892f35c75222dcf2187",
+   "sha256": "4500490f8caee3773a571d274b295182e363dcc9b7de834c5e0088f5ef38bd91",
    "reason": "False positive: the word is the label \"Windows: \" in the support text (Application.OperatingSystem).",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:open",
+   "path": "src/modules/modUndo.bas",
+   "sha256": "138e8fa890774c7a07f0c1c89c3eef29aebdcc5a8c9057218d80e8fd5bbfa608",
+   "reason": "False positive: the word is in the message \"the worksheet or its workbook is no longer open\". The module opens no files.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:put",
+   "path": "src/modules/modUndo.bas",
+   "sha256": "138e8fa890774c7a07f0c1c89c3eef29aebdcc5a8c9057218d80e8fd5bbfa608",
+   "reason": "False positive: the word is in Undo's messages (\"nothing to put back\", \"Put them back\"). No file is written.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -1001,21 +1289,48 @@
   },
   {
    "scanner": "olevba",
+   "rule": "Suspicious:Create",
+   "path": "src/modules/modWhatsNew.bas",
+   "sha256": "5690bfd6a6624bdcd06559789df73416c7217c9add554231b3a1f25916a5fe67",
+   "reason": "False positive: the release notes name the window Create Panel Chart.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:command",
+   "path": "src/modules/modWhatsNew.bas",
+   "sha256": "5690bfd6a6624bdcd06559789df73416c7217c9add554231b3a1f25916a5fe67",
+   "reason": "False positive: the release notes speak of XL Edge commands (\"takes back the latest XL Edge command\").",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
    "rule": "Suspicious:open",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "cf8fce6dc0c31239e24fa50eca514897f5c3488b6af26224d180d937f6413c72",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"when no workbook was open\").",
+   "sha256": "5690bfd6a6624bdcd06559789df73416c7217c9add554231b3a1f25916a5fe67",
+   "reason": "False positive: the word is in the release notes (\"from one open workbook to another\").",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
+  },
+  {
+   "scanner": "olevba",
+   "rule": "Suspicious:run",
+   "path": "src/modules/modWhatsNew.bas",
+   "sha256": "5690bfd6a6624bdcd06559789df73416c7217c9add554231b3a1f25916a5fe67",
+   "reason": "False positive: the word is in the release notes (\"once a command has run\"). Nothing is started.",
+   "reviewer": "W Phillips",
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:windows",
    "path": "src/modules/modWhatsNew.bas",
-   "sha256": "cf8fce6dc0c31239e24fa50eca514897f5c3488b6af26224d180d937f6413c72",
-   "reason": "False positive: the word appears in the release-notes text shown in What's New (\"XL Edge's windows open on the monitor that Excel is on\").",
+   "sha256": "5690bfd6a6624bdcd06559789df73416c7217c9add554231b3a1f25916a5fe67",
+   "reason": "False positive: the word is in the release notes (\"the same clean look as the newer windows\").",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
@@ -1030,73 +1345,73 @@
    "scanner": "olevba",
    "rule": "Suspicious:Chr",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "Chr$(160) is the non-breaking space, replaced by an ordinary space in CleanSpaces.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CopyFile",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "OpenToRead copies the workbook the user picked in Import LAMBDA library or Import My Settings to a uniquely named temporary file, so that a workbook the user has open is never closed or changed. CloseAfterReading deletes the copy.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:CreateObject",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "Scripting.FileSystemObject in OpenToRead, used for one CopyFile only (see CopyFile).",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Environ",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "Environ$(\"TEMP\") in OpenToRead: the user's temporary folder, where a copy of the workbook picked for import is read.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Kill",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "DeleteReadCopy deletes only a temporary copy that OpenToRead made: the path must contain its fixed name prefix (\"XL Edge reading \"), checked first.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:Open",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "Workbooks.Open of that temporary copy in OpenToRead: read-only, links not updated, and with macros forced off (AutomationSecurity) while it opens.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:run",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "False positive: the word appears in a message (\"so it cannot run across several separate blocks\").",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",
    "rule": "Suspicious:vbNormal",
    "path": "src/modules/modXLEdgeHelpers.bas",
-   "sha256": "5593bb3b12c023f170b9a2d2fde0bc3b7c32137821571953bec530c3a62e2d07",
+   "sha256": "d1502f8c9baee4592f132603d304162e6fae38b2f1bb41e65fb180a5c604ed8d",
    "reason": "SetAttr p, vbNormal in DeleteReadCopy clears a read-only flag on that temporary copy so it can be deleted. It hides nothing and starts nothing.",
    "reviewer": "W Phillips",
-   "expires": "2027-12-26"
+   "expires": "2027-12-27"
   },
   {
    "scanner": "olevba",

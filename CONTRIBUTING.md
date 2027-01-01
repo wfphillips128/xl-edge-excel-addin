@@ -59,7 +59,9 @@ python tools\tests\test_release_hardening.py "..\dist\main\XL Edge.xlam"
 ```
 
 The suites are in `tools/tests/`: updater, takeover, release hardening, settings transfer,
-Formula Problems, LAMBDA Solver, Workbook Analysis, Model Map, imports, window positions and SHA-256.
+Formula Problems, LAMBDA Solver, Workbook Analysis, Model Map, productivity commands, Undo, shortcut keys,
+Reconcile Two Lists, Copy Styles, imports, window positions and SHA-256. `undo_keys.py` is run by hand: it
+presses the real Ctrl+Z in a visible Excel.
 
 ## License
 

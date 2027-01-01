@@ -30,71 +30,66 @@ Private optBook    As MSForms.OptionButton
 Private lblCount   As MSForms.label
 Private WithEvents lstResults As MSForms.ListBox
 Attribute lstResults.VB_VarHelpID = -1
-Private WithEvents cmdScan As MSForms.CommandButton
-Attribute cmdScan.VB_VarHelpID = -1
-Private WithEvents cmdClose As MSForms.CommandButton
-Attribute cmdClose.VB_VarHelpID = -1
+Private WithEvents cmdEnter As MSForms.CommandButton
+Attribute cmdEnter.VB_VarHelpID = -1
+Private WithEvents cmdEscape As MSForms.CommandButton
+Attribute cmdEscape.VB_VarHelpID = -1
+Private mButtons   As Collection
 
 Private mBook As String            ' the workbook the list belongs to
 
 Private Sub UserForm_Initialize()
-    Me.caption = "Formula Problems"
-    Me.width = 700
-    Me.Height = 440
-
     Dim saved As Long
+    Me.caption = "Formula Problems"
+    Me.width = 692 + (Me.width - Me.InsideWidth)
+    Me.Height = 412 + (Me.Height - Me.InsideHeight)
+    modModernUI.StyleForm Me
+    Set mButtons = New Collection
+
     saved = CLng(GetSetting("XL Edge", "Problems", "Rules", CStr(modProblems.RULE_ALL)))
+    Set chkErrors = AddRule("chkErrors", "Error values", 12, 92, saved And modProblems.RULE_ERRORS)
+    Set chkIncons = AddRule("chkIncons", "Inconsistent formulas", 112, 132, saved And modProblems.RULE_INCONSISTENT)
+    Set chkHard = AddRule("chkHard", "Hard-coded numbers", 252, 128, saved And modProblems.RULE_HARDCODED)
+    Set chkExt = AddRule("chkExt", "External links", 388, 96, saved And modProblems.RULE_EXTERNAL)
+    Set chkText = AddRule("chkText", "Numbers stored as text", 492, 150, saved And modProblems.RULE_TEXTNUMBER)
 
-    Set chkErrors = AddCheck("chkErrors", "Error values", 12, 10, saved And modProblems.RULE_ERRORS)
-    Set chkIncons = AddCheck("chkIncons", "Inconsistent formulas", 112, 10, saved And modProblems.RULE_INCONSISTENT)
-    Set chkHard = AddCheck("chkHard", "Hard-coded numbers", 252, 10, saved And modProblems.RULE_HARDCODED)
-    Set chkExt = AddCheck("chkExt", "External links", 386, 10, saved And modProblems.RULE_EXTERNAL)
-    Set chkText = AddCheck("chkText", "Numbers stored as text", 490, 10, saved And modProblems.RULE_TEXTNUMBER)
+    Set optSheet = modModernUI.AddOption(Me, "optSheet", "This sheet", 12, 35, 90, "scope")
+    optSheet.value = True
+    Set optBook = modModernUI.AddOption(Me, "optBook", "Whole workbook", 112, 35, 120, "scope")
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "scan", "Scan", 252, 32, 80, 24, True)
+    Set lblCount = modModernUI.AddLabel(Me, "lblCount", "Choose what to look for, then Scan. Double-click a row to go to the cell.", _
+                                        344, 38, 336, 16, True)
 
-    Set optSheet = Me.Controls.Add("Forms.OptionButton.1", "optSheet", True)
-    With optSheet
-        .caption = "This sheet": .Left = 12: .top = 34: .width = 90: .Height = 18: .value = True
-    End With
-    Set optBook = Me.Controls.Add("Forms.OptionButton.1", "optBook", True)
-    With optBook
-        .caption = "Whole workbook": .Left = 112: .top = 34: .width = 110: .Height = 18
-    End With
+    Set lstResults = modModernUI.AddList(Me, "lstResults", 12, 64, 668, 308)
+    lstResults.ColumnCount = 4
+    lstResults.ColumnWidths = "110 pt;110 pt;56 pt;380 pt"
 
-    Set cmdScan = Me.Controls.Add("Forms.CommandButton.1", "cmdScan", True)
-    With cmdScan
-        .caption = "Scan": .Left = 252: .top = 31: .width = 80: .Height = 22: .Default = True
-    End With
-
-    Set lblCount = Me.Controls.Add("Forms.Label.1", "lblCount", True)
-    With lblCount
-        .Left = 344: .top = 36: .width = 330: .Height = 16
-        .caption = "Choose what to look for, then Scan. Double-click a row to go to the cell."
-    End With
-
-    Set lstResults = Me.Controls.Add("Forms.ListBox.1", "lstResults", True)
-    With lstResults
-        .Left = 12: .top = 60: .width = 668: .Height = 312
-        .ColumnCount = 4
-        .ColumnWidths = "110 pt;110 pt;56 pt;380 pt"
-        .ColumnHeads = False
-    End With
-
-    Set cmdClose = Me.Controls.Add("Forms.CommandButton.1", "cmdClose", True)
-    With cmdClose
-        .caption = "Close": .Left = 600: .top = 380: .width = 80: .Height = 22: .Cancel = True
-    End With
+    mButtons.Add modModernUI.AddFlatButton(Me, Me, "close", "Close", 600, 380, 80, 24)
+    Set cmdEnter = modModernUI.AddEnterButton(Me)          ' Enter = Scan
+    Set cmdEscape = modModernUI.AddEscapeButton(Me)
 End Sub
 
-Private Function AddCheck(ByVal nm As String, ByVal caption As String, ByVal leftPos As Single, _
-                          ByVal topPos As Single, ByVal checked As Long) As MSForms.CheckBox
-    Dim c As MSForms.CheckBox
-    Set c = Me.Controls.Add("Forms.CheckBox.1", nm, True)
-    With c
-        .caption = caption: .Left = leftPos: .top = topPos: .width = 130: .Height = 18
-        .value = (checked <> 0)
-    End With
-    Set AddCheck = c
+Private Function AddRule(ByVal nm As String, ByVal caption As String, ByVal l As Single, ByVal w As Single, _
+                         ByVal checked As Long) As MSForms.CheckBox
+    Set AddRule = modModernUI.AddCheck(Me, nm, caption, l, 10, w)
+    AddRule.value = (checked <> 0)
 End Function
+
+Public Sub OnFlatButton(ByVal key As String)
+    If key = "scan" Then Scan Else Unload Me
+End Sub
+
+Private Sub cmdEnter_Click()
+    Scan
+End Sub
+
+Private Sub cmdEscape_Click()
+    Unload Me
+End Sub
+
+Private Sub UserForm_MouseMove(ByVal Button As Integer, ByVal Shift As Integer, ByVal X As Single, ByVal Y As Single)
+    modModernUI.UnhoverAll mButtons
+End Sub
 
 Private Function SelectedRules() As Long
     Dim r As Long
@@ -106,7 +101,7 @@ Private Function SelectedRules() As Long
     SelectedRules = r
 End Function
 
-Private Sub cmdScan_Click()
+Private Sub Scan()
     On Error GoTo Failed
     If ActiveWorkbook Is Nothing Then Exit Sub
     Dim rules As Long, n As Long, t As Double
@@ -153,8 +148,4 @@ Private Sub lstResults_DblClick(ByVal Cancel As MSForms.ReturnBoolean)
     Exit Sub
 Failed:
     lblCount.caption = "Could not go to " & sh & "!" & addr & ": " & Err.description
-End Sub
-
-Private Sub cmdClose_Click()
-    Unload Me
 End Sub

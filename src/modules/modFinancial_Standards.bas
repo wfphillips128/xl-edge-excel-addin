@@ -14,52 +14,21 @@ Private mShortcutsOn As Boolean
 
 
 Public Sub CreateShortcuts()
-'Registers the XL Edge keyboard shortcuts.
-'   Ctrl = ^   Shift = +   Alt = %
+'Registers the XL Edge keyboard shortcuts the user has chosen (Settings > Shortcuts), or hands
+'every key back when they are switched off. Workbook_Open, Workbook_AddinInstall, Auto_Open and
+'the settings form all come through here. The keys and their macros are in modShortcuts.
 '
-'Two things were wrong with the old version, and together they meant NONE of
-'the shortcuts advertised in the ribbon supertips worked in the shipped .XLAM:
-'
-' 1. It was called from Auto_Open. Auto_Open does not fire for a workbook that
-'    Excel loads as an add-in -- Workbook_Open does. ThisWorkbook now calls
-'    this directly. (Auto_Open still calls it too, for when the .xlsm itself is
-'    opened during development.)
-'
-' 2. The macro names were unqualified. A bare name is resolved against the
-'    ACTIVE workbook, not the add-in, so from an .XLAM it is never found.
-'    QualifiedMacro prefixes the add-in's own file name, the same trick the
-'    OnTime call in modSettingsUI already uses.
-'
-'The old version also did Application.OnKey "{F1}", "" -- disabling Excel Help
-'for the whole session, never restoring it, and doing so on behalf of a user
-'who only ticked a formatting add-in. That has been dropped.
+'Two traps, both met in old versions:
+' 1. Auto_Open does not fire for a workbook that Excel loads as an add-in; Workbook_Open does.
+' 2. OnKey needs macros without arguments (not the ribbon callbacks), named with the add-in's
+'    own file name (QualifiedMacro). Otherwise the key silently does nothing.
 
-' v2.4: the user can turn the shortcuts off in XL Edge Settings ("Use the XL Edge
-' Shortcuts?"). Then Excel's own Ctrl-Shift keys are handed back instead. Because
-' Workbook_Open, Workbook_AddinInstall, Auto_Open and the settings form all come
-' through here, this one check covers every way the shortcuts can be switched on.
-'
-' Ctrl-Shift-R and Ctrl-Shift-D used to point at FillRight / FillDown, the ribbon
-' callbacks, which need an IRibbonControl argument that OnKey cannot pass - so the
-' keys did nothing. They now call FillRight2 / FillDown2, which take no argument.
-
-    If Not ShortcutsWanted() Then
+    If ShortcutsWanted() Then
+        modShortcuts.TakeShortcutKeys
+        mShortcutsOn = True
+    Else
         DeleteShortcuts
-        Exit Sub
     End If
-
-    On Error Resume Next
-    Application.OnKey "+^1", QualifiedMacro("ToggleNumberFormats2")   'Ctrl-Shift-1
-    Application.OnKey "+^2", QualifiedMacro("ToggleNumberScale2")     'Ctrl-Shift-2
-    Application.OnKey "+^3", QualifiedMacro("ToggleFontSize2")        'Ctrl-Shift-3
-    Application.OnKey "+^4", QualifiedMacro("ToggleFonts2")           'Ctrl-Shift-4
-    Application.OnKey "+^5", QualifiedMacro("ToggleDateFormats2")     'Ctrl-Shift-5
-    Application.OnKey "+^6", QualifiedMacro("ToggleFontColors2")      'Ctrl-Shift-6
-    Application.OnKey "+^7", QualifiedMacro("ToggleFillColors2")      'Ctrl-Shift-7
-    Application.OnKey "+^R", QualifiedMacro("FillRight2")             'Ctrl-Shift-R
-    Application.OnKey "+^D", QualifiedMacro("FillDown2")              'Ctrl-Shift-D
-    Application.OnKey "+^U", QualifiedMacro("ToggleFormulaBar2")      'Ctrl-Shift-U
-    mShortcutsOn = True
 End Sub
 
 
@@ -85,17 +54,8 @@ Public Sub DeleteShortcuts()
 'Hands every key back to Excel. Called when the add-in unloads, so XL Edge does
 'not leave keys hijacked in a session that is still running.
 
+    modShortcuts.ReleaseShortcutKeys
     On Error Resume Next
-    Application.OnKey "+^1"
-    Application.OnKey "+^2"
-    Application.OnKey "+^3"
-    Application.OnKey "+^4"
-    Application.OnKey "+^5"
-    Application.OnKey "+^6"
-    Application.OnKey "+^7"
-    Application.OnKey "+^R"
-    Application.OnKey "+^D"
-    Application.OnKey "+^U"
     Application.OnKey "{F1}"      'restores Help if an older build disabled it
     mShortcutsOn = False
 End Sub
@@ -346,6 +306,7 @@ End Sub
 Sub ToggleNumberFormats2()
 'Assign to your preferred shortcut keys using the Application.OnKey method
 
+    If Not modUndo.RememberSelection("Toggle Number Formats", modUndo.UW_NUMFMT, True) Then Exit Sub
     With Selection
     Select Case Selection.NumberFormat
         Case "_(###0_);(###0);_(""–""_);_(@_)"
@@ -368,7 +329,7 @@ Sub ToggleNumberFormats2()
             Selection.NumberFormat = "_(#,##0_);(#,##0);_(""–""_);_(@_)"
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 Sub ToggleNumberScale(control As IRibbonControl)
@@ -377,6 +338,7 @@ End Sub
 
 Sub ToggleNumberScale2()
 
+    If Not modUndo.RememberSelection("Toggle Number Scale", modUndo.UW_NUMFMT, True) Then Exit Sub
     With Selection
     
     
@@ -394,18 +356,19 @@ Sub ToggleNumberScale2()
             Selection.NumberFormat = "_(#,##0_);(#,##0);_(""–""_);_(@_)"
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 Sub ToggleDateFormats(control As IRibbonControl)
     ToggleDateFormats2
 End Sub
 
-' v2.43: split out so Ctrl-Shift-5 can call it (OnKey cannot pass the ribbon's
+' v2.43: split out so a shortcut key can call it (OnKey cannot pass the ribbon's
 ' control argument). Ctrl-Shift-5 is Excel's own Percent Style key, which XL Edge
 ' takes over while its shortcuts are on, as it does for 1-4, 6 and 7.
 Sub ToggleDateFormats2()
 
+    If Not modUndo.RememberSelection("Toggle Date Formats", modUndo.UW_NUMFMT, True) Then Exit Sub
     With Selection
     Select Case Selection.NumberFormat
         Case "mm/dd/yyyy;@"
@@ -424,13 +387,13 @@ Sub ToggleDateFormats2()
             Selection.NumberFormat = "mm/dd/yyyy;@"
     End Select
     End With
-
-
+    modUndo.Offer
 End Sub
 
 Sub BinaryFormatCycle(control As IRibbonControl)
 'No short-cut assigned since use isn't expected to be common
 
+    If Not modUndo.RememberSelection("Toggle Yes/No Formats", modUndo.UW_NUMFMT, True) Then Exit Sub
     With Selection
     Select Case Selection.NumberFormat
         Case "_(#,##0_);(#,##0);_(""–""_);_(@_)"
@@ -445,7 +408,7 @@ Sub BinaryFormatCycle(control As IRibbonControl)
             Selection.NumberFormat = "_(#,##0_);(#,##0);_(""–""_);_(@_)"
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 
@@ -504,6 +467,9 @@ Sub FillRight2()
         Exit Sub
     End If
 
+    Set dest = ws.Range(ws.Cells(topRow, firstCol), ws.Cells(botRow, firstCol + filled - 1))
+    If Not modUndo.Remember(TITLE_TXT, dest, modUndo.UW_CONTENT Or modUndo.UW_EVERYTHING) Then Exit Sub
+
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
 
@@ -516,6 +482,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not fill to the right." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, TITLE_TXT
@@ -593,6 +560,9 @@ Sub FillDown2()
         Exit Sub
     End If
 
+    Set dest = ws.Range(ws.Cells(firstRow, leftCol), ws.Cells(firstRow + filled - 1, rightCol))
+    If Not modUndo.Remember(TITLE_TXT, dest, modUndo.UW_CONTENT Or modUndo.UW_EVERYTHING) Then Exit Sub
+
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
 
@@ -604,6 +574,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not fill down." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, TITLE_TXT
@@ -614,6 +585,7 @@ End Sub
 
 Sub AlignCycle(control As IRibbonControl)
 
+    If Not modUndo.RememberSelection("Toggle Alignment", modUndo.UW_ALIGN, True) Then Exit Sub
 With Selection
     Select Case Selection.HorizontalAlignment
         Case xlGeneral
@@ -628,8 +600,7 @@ With Selection
             'Selection.HorizontalAlignment = xlGeneral
     End Select
 End With
-             
-
+    modUndo.Offer
 End Sub
 
 
@@ -650,6 +621,7 @@ End Sub
 
 Sub ToggleFontSize2()
 
+    If Not modUndo.RememberSelection("Toggle Font Size", modUndo.UW_FONT, True) Then Exit Sub
     With Selection
     Select Case Selection.Font.size
         Case 14
@@ -666,7 +638,7 @@ Sub ToggleFontSize2()
             Selection.Font.size = 8
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 
@@ -677,6 +649,7 @@ End Sub
 
 Sub ToggleFonts2()
 
+    If Not modUndo.RememberSelection("Toggle Fonts", modUndo.UW_FONT, True) Then Exit Sub
 On Error Resume Next
 
     With Selection
@@ -695,7 +668,7 @@ On Error Resume Next
             Selection.Font.name = "Times New Roman"
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 
@@ -705,6 +678,7 @@ End Sub
 
 Sub ToggleIndents2()
 
+    If Not modUndo.RememberSelection("Toggle Indents", modUndo.UW_ALIGN, True) Then Exit Sub
     With Selection
     Select Case Selection.IndentLevel
         Case 0
@@ -721,12 +695,14 @@ Sub ToggleIndents2()
             Selection.IndentLevel = 0
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 
 Sub ToggleFontsMaster(control As IRibbonControl)
 
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    If Not modUndo.Remember("Toggle Fonts on Sheet", ActiveSheet.UsedRange, modUndo.UW_FONT, True) Then Exit Sub
 On Error Resume Next
 
     With ActiveSheet.UsedRange
@@ -745,7 +721,7 @@ On Error Resume Next
             ActiveSheet.UsedRange.Font.name = "Times New Roman"
     End Select
     End With
-    
+    modUndo.Offer
 End Sub
 
 
@@ -765,6 +741,7 @@ Dim strInvestigate As Long
 Dim strHeading As Long
 Dim strAltText As Long
 
+    If Not modUndo.RememberSelection("Toggle Font Colors", modUndo.UW_FONT, True) Then Exit Sub
 strInputs = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 strWorksheet = RGB(Red:=40, Green:=154, Blue:=114) 'Green
 strFormulas = RGB(Red:=0, Green:=0, Blue:=0) 'Black
@@ -799,7 +776,7 @@ strAltText = RGB(Red:=255, Green:=255, Blue:=255) 'White
                 Selection.Font.color = strFormulas
         End Select
     End With
-
+    modUndo.Offer
 End Sub
 
 
@@ -822,6 +799,7 @@ Dim strHeading2 As Long
 Dim strAltText As Long
 Dim strLightShading As Long
 
+    If Not modUndo.RememberSelection("Toggle Fill Colors", modUndo.UW_FILL Or modUndo.UW_FONT, True) Then Exit Sub
 strInputs = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 strWorksheet = RGB(Red:=40, Green:=154, Blue:=114) 'Green
 strFormulas = RGB(Red:=0, Green:=0, Blue:=0) 'Black
@@ -881,7 +859,7 @@ strLightShading = RGB(Red:=242, Green:=242, Blue:=242) 'Light Grey
                 Selection.Font.bold = True
         End Select
     End With
-
+    modUndo.Offer
 End Sub
 
 
@@ -893,6 +871,7 @@ Dim strBlue As Long
 Dim strWhite As Long
 Dim fontchoice As String
 
+    If Not modUndo.RememberSelection("Remove Special Formatting", modUndo.UW_BORDER Or modUndo.UW_FONT Or modUndo.UW_FILL, False) Then Exit Sub
 strBlack = RGB(Red:=0, Green:=0, Blue:=0) 'Black
 strOrange = RGB(Red:=250, Green:=98, Blue:=28) 'Orange
 strBlue = RGB(Red:=19, Green:=46, Blue:=87) 'Dark Blue
@@ -906,14 +885,15 @@ fontchoice = "Calibri"
     Selection.Font.color = vbBlack
     'Selection.Font.Size = 10
     'Selection.Font = fontchoice
-
+    modUndo.Offer
 End Sub
 
 
 Sub RemoveBorders(control As IRibbonControl)
 
+    If Not modUndo.RememberSelection("Remove Borders", modUndo.UW_BORDER, False) Then Exit Sub
     Selection.Borders.LineStyle = xlNone
-
+    modUndo.Offer
 End Sub
 
 
@@ -930,6 +910,8 @@ Dim formulawithlinkColor As Long
 Dim formulawithrefColor As Long
 Dim formulawithotherColor As Long
 
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    If Not modUndo.Remember("Financial Formatting", ActiveSheet.UsedRange, modUndo.UW_FONT, False) Then Exit Sub
 formulaColor = RGB(Red:=0, Green:=0, Blue:=0) 'Black
 constantColor = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 formulawithtextColor = RGB(Red:=250, Green:=98, Blue:=28) 'Orange
@@ -960,7 +942,7 @@ On Error Resume Next
     Next cell
     
     HighlightConstants ' referencee seperate macro that is more complicated which finds numbers hardcoded into formulas
-
+    modUndo.Offer
 End Sub
 
 Sub AutoColorSelection(control As IRibbonControl)
@@ -976,6 +958,7 @@ Dim formulawithlinkColor As Long
 Dim formulawithrefColor As Long
 Dim formulawithotherColor As Long
 
+    If Not modUndo.RememberSelection("Auto Color Selection", modUndo.UW_FONT, False) Then Exit Sub
 formulaColor = RGB(Red:=0, Green:=0, Blue:=0) 'Black
 constantColor = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 formulawithtextColor = RGB(Red:=250, Green:=98, Blue:=28) 'Orange
@@ -985,13 +968,13 @@ formulawithotherColor = RGB(Red:=195, Green:=40, Blue:=55) 'Red
 
 On Error Resume Next
 
-    Selection.SpecialCells(xlCellTypeConstants, xlTextValues).Font.color = formulaColor
-    Selection.SpecialCells(xlCellTypeConstants, xlNumbers).Font.color = constantColor
-    Selection.SpecialCells(xlCellTypeFormulas, xlTextValues).Font.color = formulawithtextColor
-    Selection.SpecialCells(xlCellTypeFormulas, xlNumbers).Font.color = formulaColor
+    CellsOfType(Selection, xlCellTypeConstants, xlTextValues).Font.color = formulaColor
+    CellsOfType(Selection, xlCellTypeConstants, xlNumbers).Font.color = constantColor
+    CellsOfType(Selection, xlCellTypeFormulas, xlTextValues).Font.color = formulawithtextColor
+    CellsOfType(Selection, xlCellTypeFormulas, xlNumbers).Font.color = formulaColor
 
     'to be more specific
-    For Each cell In Selection
+    For Each cell In CellsOfType(Selection, xlCellTypeFormulas)
         If Left(cell.formula & " ", 1) = "=" Then
             If InStr(CleanStr(cell.formula), "]") Then
                 cell.Font.color = formulawithlinkColor
@@ -1002,8 +985,8 @@ On Error Resume Next
         End If
     Next cell
 
-    HighlightConstants ' referencee seperate macro that is more complicated which finds numbers hardcoded into formulas
-    
+    ColorTypedNumbers Selection               ' numbers typed into the selected formulas
+    modUndo.Offer
 End Sub
 
 
@@ -1020,6 +1003,7 @@ Dim formulawithlinkColor As Long
 Dim formulawithrefColor As Long
 Dim formulawithotherColor As Long
 
+    If Not modUndo.RememberSelection("Blue and Black Formatting", modUndo.UW_FONT, False) Then Exit Sub
 formulaColor = RGB(Red:=0, Green:=0, Blue:=0) 'Black
 constantColor = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 formulawithtextColor = RGB(Red:=250, Green:=98, Blue:=28) 'Orange
@@ -1029,11 +1013,11 @@ formulawithotherColor = RGB(Red:=195, Green:=40, Blue:=55) 'Red
 
 On Error Resume Next
 
-    Selection.SpecialCells(xlCellTypeConstants, xlTextValues).Font.color = formulaColor
-    Selection.SpecialCells(xlCellTypeConstants, xlNumbers).Font.color = constantColor
-    Selection.SpecialCells(xlCellTypeFormulas, xlTextValues).Font.color = constantColor
-    Selection.SpecialCells(xlCellTypeFormulas, xlNumbers).Font.color = formulaColor
-   
+    CellsOfType(Selection, xlCellTypeConstants, xlTextValues).Font.color = formulaColor
+    CellsOfType(Selection, xlCellTypeConstants, xlNumbers).Font.color = constantColor
+    CellsOfType(Selection, xlCellTypeFormulas, xlTextValues).Font.color = constantColor
+    CellsOfType(Selection, xlCellTypeFormulas, xlNumbers).Font.color = formulaColor
+    modUndo.Offer
 End Sub
 
 Sub FinancialFontColorCoding2(control As IRibbonControl)
@@ -1049,6 +1033,8 @@ Dim formulawithlinkColor As Long
 Dim formulawithrefColor As Long
 Dim formulawithotherColor As Long
 
+    If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
+    If Not modUndo.Remember("Financial Formatting ALT", ActiveSheet.UsedRange, modUndo.UW_FONT, False) Then Exit Sub
 formulaColor = RGB(Red:=0, Green:=0, Blue:=0) 'Black
 constantColor = RGB(Red:=0, Green:=0, Blue:=204) 'Blue
 formulawithtextColor = RGB(Red:=250, Green:=98, Blue:=28) 'Orange
@@ -1091,7 +1077,7 @@ On Error Resume Next
     Next cell
 
     HighlightConstants ' referencee seperate macro that is more complicated which finds numbers hardcoded into formulas
-    
+    modUndo.Offer
 End Sub
 
 Function CleanStr(strIn As String) As String
@@ -1111,28 +1097,24 @@ End Function
 Sub HighlightConstants()
 'The most difficult part of the standard Finance formats
 'Uses the currently selected worksheet
+    ColorTypedNumbers ActiveSheet.UsedRange
+End Sub
 
-Dim wb As Workbook
-Dim sh As Worksheet
+' Colors the formulas of scope that have a number typed into them. Auto Color Selection passes the
+' selection; before 2.47 it colored such formulas on the whole sheet.
+Private Sub ColorTypedNumbers(ByVal scope As Range)
+
 Dim rng As Range
 Dim rng2 As Range
 Dim rCell As Range
-Dim aCell As Range
 Dim arr As Variant
 Dim i As Long
 Dim sStr As String
-Dim strName As String
-Dim iCtr As Long
 Dim formulawithtextColor As Long
 
-Set wb = ActiveWorkbook
-Set sh = wb.ActiveSheet
-Set rng = sh.UsedRange
+Set rng = CellsOfType(scope, xlCellTypeFormulas)
 formulawithtextColor = RGB(Red:=250, Green:=98, Blue:=28)
 
-On Error Resume Next '\\ In case no formulas
-Set rng = rng.SpecialCells(xlFormulas)
-On Error GoTo 0
 
 arr = Array("/", "~*", "+", "-", ">", "<", "=", "^", "[*]", "(")
 

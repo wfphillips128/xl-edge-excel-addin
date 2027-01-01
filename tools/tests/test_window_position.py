@@ -22,7 +22,8 @@ FAILS = []
 FORMS = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(SRC, "forms", "*.frm")))
 LAUNCH = {"About": "modAbout.LaunchAbout", "What's New": "modWhatsNew.ShowWhatsNew", "Settings": "modSettingsUI.LaunchSettings",
           "Support info": "modSupport.UI_CopySupportInfo", "Formula Problems": "modProblems.UI_ShowFormulaProblems",
-          "Workbook Analysis": "modWorkbookAnalysis.UI_ShowWorkbookAnalysis", "Model Map": "modModelMap.UI_ShowModelMap"}
+          "Workbook Analysis": "modWorkbookAnalysis.UI_ShowWorkbookAnalysis", "Model Map": "modModelMap.UI_ShowModelMap",
+          "Reconcile Two Lists": "modReconcile.UI_ReconcileLists"}
 WRAPPER = ("Public Sub ShowForm(ByVal n As String)\nDim f As Object\nSelect Case n\n"
            + "".join(f'Case "{f}": Set f = New {f}\n' for f in FORMS)
            + "End Select\nmodModernUI.CenterOnExcel f\nf.Show vbModeless\nEnd Sub\n")

@@ -71,6 +71,113 @@ Public Function IsBlankRange(ByVal rg As Range) As Boolean
     End If
 End Function
 
+' The cells of rg that are blank, hold typed values or hold formulas - and never a cell
+' outside rg. kind and valueKind are the arguments of SpecialCells. Nothing when there are none.
+'
+' Why not call SpecialCells directly: given ONE cell, it searches the whole sheet. With a
+' single cell selected, Multiply by 1000 changed every number on the sheet (fixed in 2.47).
+Public Function CellsOfType(ByVal rg As Range, ByVal kind As XlCellType, _
+                            Optional ByVal valueKind As Long = 0) As Range
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    Dim found As Range
+    If rg Is Nothing Then Exit Function
+    On Error Resume Next                                ' "No cells were found" is an error
+    If valueKind = 0 Then
+        Set found = rg.SpecialCells(kind)
+    Else
+        Set found = rg.SpecialCells(kind, valueKind)
+    End If
+    If Not found Is Nothing Then Set CellsOfType = Application.Intersect(found, rg)
+End Function
+
+' ----------------------------------------------------------------------------
+'  Reading and writing formulas and text without changing what they mean
+' ----------------------------------------------------------------------------
+
+' The formulas of rg, as one value or a grid. Formula2 is the property that understands
+' dynamic arrays: writing =SEQUENCE(3) through the older Formula turns it into =@SEQUENCE(3)
+' and the spilled cells are lost. Excel 2016 and 2019 have only Formula.
+Public Function CellFormulas(ByVal rg As Range) As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    Dim o As Object
+    Set o = rg
+    On Error GoTo older
+    CellFormulas = o.Formula2
+    Exit Function
+older:
+    CellFormulas = rg.formula
+End Function
+
+Public Sub WriteFormulas(ByVal rg As Range, ByVal v As Variant)
+    Dim o As Object
+    Set o = rg
+    If HasFormula2() Then o.Formula2 = v Else rg.formula = v
+End Sub
+
+Private Function HasFormula2() As Boolean
+    Static known As Long                                ' 0 not asked yet, 1 yes, 2 no
+    Dim o As Object, x As Variant
+    If known = 0 Then
+        known = 2
+        On Error Resume Next
+        Set o = ThisWorkbook.Worksheets(1).Range("A1")
+        x = o.Formula2
+        If Err.Number = 0 Then known = 1
+    End If
+    HasFormula2 = (known = 1)
+End Function
+
+' One cell's value is a single value, several cells' a grid. Always a grid from here on.
+Public Function CellGrid(ByVal v As Variant) As Variant
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    Dim g(1 To 1, 1 To 1) As Variant
+    If IsArray(v) Then
+        CellGrid = v
+    Else
+        g(1, 1) = v
+        CellGrid = g
+    End If
+End Function
+
+' True for a cell filled by a dynamic array whose formula is in another cell.
+Public Function IsSpilledCell(ByVal c As Range) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    Dim o As Object
+    Set o = c
+    On Error Resume Next                                ' Excel 2016 and 2019 have no spilling
+    If o.HasSpill Then IsSpilledCell = (o.SpillParent.Address <> c.Address)
+End Function
+
+' False for cells that share one old-style {array} formula or are filled by another cell's formula:
+' changing one of them alone is refused by Excel or breaks the whole block.
+Public Function CanRewrite(ByVal c As Range) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    If c.HasArray Then If c.CurrentArray.CountLarge > 1 Then Exit Function
+    CanRewrite = Not IsSpilledCell(c)
+End Function
+
+' True when Excel would turn this text into something else if it were typed into a cell:
+' a number, a date, TRUE, an error or a formula.
+Public Function ReadsAsSomethingElse(ByVal s As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    Dim u As String
+    If Len(s) = 0 Then Exit Function
+    u = UCase$(Trim$(s))
+    ReadsAsSomethingElse = IsNumeric(s) Or IsDate(s) Or u = "TRUE" Or u = "FALSE" _
+                           Or InStr(1, "=+-@'#", Left$(s, 1)) > 0 _
+                           Or u Like "#*[/:%]*"
+End Function
+
+' Text a command has changed, ready to write to a cell. Account codes stay codes: "00123", or a
+' number too long for Excel's 15 digits, is written as text. Before 2.47, Trim Spaces and the
+' case commands turned the text 00123 into the number 123.
+Public Function KeepAsText(ByVal s As String) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function   ' never from a worksheet cell
+    KeepAsText = s
+    If Not IsNumeric(s) Then Exit Function
+    If s Like "0#*" Or Len(s) > 15 Then KeepAsText = "'" & s
+End Function
+
 ' ----------------------------------------------------------------------------
 '  Confirmation dialogs
 ' ----------------------------------------------------------------------------
@@ -105,22 +212,36 @@ End Function
 Public Sub ConvertFormulasToValues(ByVal rg As Range, _
                                    ByRef cellsDone As Long, _
                                    ByRef areasFailed As Long)
-    Dim fx As Range
-    Dim ar As Range
+    Dim fx As Range, ar As Range, c As Range, block As Range
+    Dim o As Object, v As Variant
 
-    If rg Is Nothing Then Exit Sub
-
-    On Error Resume Next
-    Set fx = rg.SpecialCells(xlCellTypeFormulas)
-    Err.Clear
-    On Error GoTo 0
-
+    Set fx = CellsOfType(rg, xlCellTypeFormulas)
     If fx Is Nothing Then Exit Sub
+
+    ' Dynamic arrays first: the results in the other cells vanish with the formula, so the whole
+    ' spilled block is written back as values.
+    If AnySpill(fx) Then
+        For Each c In fx.Cells
+            Set o = c
+            Set block = Nothing
+            On Error Resume Next
+            If o.HasSpill Then If o.SpillParent.Address = c.Address Then Set block = o.SpillingToRange
+            On Error GoTo 0
+            If Not block Is Nothing Then
+                v = ValuesToType(block.Value2)
+                c.ClearContents
+                block.Value2 = v
+                cellsDone = cellsDone + 1
+            End If
+        Next c
+        Set fx = CellsOfType(rg, xlCellTypeFormulas)
+        If fx Is Nothing Then Exit Sub
+    End If
 
     For Each ar In fx.Areas
         On Error Resume Next
         Err.Clear
-        ar.value = ar.value
+        ar.Value2 = ValuesToType(ar.Value2)
         If Err.Number <> 0 Then
             areasFailed = areasFailed + 1
             Err.Clear
@@ -130,6 +251,36 @@ Public Sub ConvertFormulasToValues(ByVal rg As Range, _
         On Error GoTo 0
     Next ar
 End Sub
+
+' Asked block by block: for cells in several blocks, HasSpill answers only for some of them.
+Private Function AnySpill(ByVal rg As Range) As Boolean
+    Dim ar As Range, o As Object, v As Variant
+    On Error Resume Next                                ' Excel 2016 and 2019 have no spilling
+    For Each ar In rg.Areas
+        Set o = ar
+        v = False
+        v = o.HasSpill
+        If IsNull(v) Then v = True
+        If v Then AnySpill = True: Exit Function
+    Next ar
+End Function
+
+' Values ready to be written where formulas were. A formula that returns the text 00123 must leave
+' the text 00123, not the number 123. (Value2, not Value: Value rounds cells formatted as currency
+' to 4 decimals.)
+Private Function ValuesToType(ByVal v As Variant) As Variant
+    Dim r As Long, k As Long
+    If Not IsArray(v) Then
+        If VarType(v) = vbString Then If ReadsAsSomethingElse(CStr(v)) Then v = "'" & v
+    Else
+        For r = 1 To UBound(v, 1)
+            For k = 1 To UBound(v, 2)
+                If VarType(v(r, k)) = vbString Then If ReadsAsSomethingElse(CStr(v(r, k))) Then v(r, k) = "'" & v(r, k)
+            Next k
+        Next r
+    End If
+    ValuesToType = v
+End Function
 
 ' ----------------------------------------------------------------------------
 '  Add-in plumbing

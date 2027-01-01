@@ -3,6 +3,34 @@
 Every XL Edge release, newest first. Each version is a tagged release with the
 `.xlam` attached: see [Releases](https://github.com/wfphillips128/xl-edge-excel-addin/releases).
 
+## 2.47 — 2027-01-01 · Undo, Reconcile Two Lists and your own shortcut keys
+
+- **Shortcut keys changed.** Date formats moved from Ctrl-Shift-5 to Ctrl-Shift-3, so Ctrl-Shift-5
+  is Excel's percent format again. On by default: 1 number formats, 3 date formats, R fill right,
+  D fill down, U formula bar. Number scale, font size, fonts, font colors and fill colors are off.
+  **Settings > Shortcuts** lets you choose a number or letter for each of the ten commands.
+- **Undo**: Ctrl+Z takes back the latest XL Edge command that changed cell contents or formats, also
+  over several sheets. It asks first if you changed those cells since. One step, no redo. Not
+  covered: removing empty rows or columns, Shrink File, Delete Custom Styles, page setup and footers,
+  pivot table formatting, and inserted statistics functions.
+- **Formula Tools → Reconcile Two Lists...**: compares two lists by the total amount per key (one or
+  two key columns), with a tolerance. The result is a new workbook with differences, keys only in one
+  list, matched keys and rows left out. The summary says at the top whether the lists agree, and
+  checks that every source row is in the report.
+- **Format Tools → Copy Styles Between Workbooks...**: copies the styles you tick; keep, replace or
+  rename when the name is taken. Each copy is read back and checked.
+- Settings, About, What's New, Formula Problems and Create Panel Chart have the look of the newer
+  windows, and commands that ask for a value share one window.
+- Fixed: with one cell selected, several commands changed the whole sheet (Multiply or Divide Range,
+  Trim Spaces, prefix and suffix, blanks, SUM to SUBTOTAL, Remove Formulas from Selection).
+  Auto Color Selection colored formulas outside any selection.
+- Fixed: Multiply or Divide Range gave wrong numbers when the selection had gaps.
+- Fixed: text such as `00123` could be turned into a number by the text commands and Change Sign.
+- Fixed: the Change Case commands replaced formulas with their results.
+- Fixed: removing formulas kept only the first value of a dynamic array.
+- Fixed: Remove Same Sheet Refs damaged references to a sheet whose name ends the same way: on a
+  sheet named Data, `=OldData!A1` became `=OldA1`.
+
 ## 2.46 — 2026-12-31 · Model Map
 
 - **Formula Tools → Model Map...**: draws a map of every worksheet that shows which formulas
