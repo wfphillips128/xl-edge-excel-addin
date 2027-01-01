@@ -424,7 +424,7 @@ the ribbon:
 <table>
 <tr>
 <td width="50%" valign="top"><img src="xl-edge-format-tools.png" alt="The Format Tools menu: formula bar, gridline, speak-cells and unmerge commands; number-scale and date toggles and financial formatting presets; font, colour, fill and indent toggles; remove empty rows and columns, borders, custom styles and special formatting; and row-height / column-width commands"></td>
-<td width="50%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: find formula problems, workbook analysis, model map, fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, change signs, SUM to SUBTOTAL, absolute and relative refs, exact copy, blanks and text trim / prefix / suffix commands, the Multiply or Divide Range and Change Case of Text sub-menus, copy sheets without formulas, remove formulas and shrink file"></td>
+<td width="50%" valign="top"><img src="xl-edge-formula-tools.png" alt="The Formula Tools menu: find formula problems, workbook analysis, model map, reconcile two lists, fill right and down, list formula as text, wrap with ROUND / IFERROR / parentheses / flip sign, change signs, SUM to SUBTOTAL, absolute and relative refs, exact copy, blanks and text trim / prefix / suffix commands, the Multiply or Divide Range and Change Case of Text sub-menus, copy sheets without formulas, remove formulas and shrink file"></td>
 </tr>
 <tr>
 <td align="center"><em>Format Tools</em></td>
@@ -444,6 +444,8 @@ expand/collapse the formula bar. In **Settings > Shortcuts** you can change thos
 keys, give one to number scale, font size, fonts, font colours or fill colours,
 or turn all XL Edge shortcuts off. Keys you don't use stay Excel's own. Changes
 apply on Save, with no restart.
+
+<img src="xl-edge-settings-shortcuts.png" width="480" alt="The Shortcuts page of XL Edge Settings: a switch for all XL Edge shortcuts and one drop-down for each of the ten commands. Number formats, date formats, fill right, fill down and the formula bar have a Ctrl-Shift key; number scale, font size, fonts, font colors and fill colors are Off. A note beside some keys says what Excel itself uses them for.">
 
 ---
 
