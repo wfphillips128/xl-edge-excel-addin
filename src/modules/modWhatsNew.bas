@@ -61,7 +61,7 @@ Public Function WhatsNewText() As String
     s = s & "* Set a tolerance, reverse the sign of one list, and choose how strictly keys must match." & vbCrLf
     s = s & "* The result is a new workbook: a summary, amount differences, keys only in one list, and matched keys. Rows that could not be used are listed with the reason, never dropped silent"
     s = s & "ly." & vbCrLf
-    s = s & "* The summary ties every row and amount back to your lists with live formulas." & vbCrLf
+    s = s & "* The summary says at the top whether the lists agree, marks the lines that differ, and checks that every source row is in the report." & vbCrLf
     s = s & "" & vbCrLf
     s = s & "New: Format Tools > Copy Styles Between Workbooks..." & vbCrLf
     s = s & "Copies the cell styles you tick from one open workbook to another. If a style name is already there, keep it, replace it, or add the copy under a new name. Every copied style is re"

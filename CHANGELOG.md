@@ -15,7 +15,8 @@ Every XL Edge release, newest first. Each version is a tagged release with the
   pivot table formatting, and inserted statistics functions.
 - **Formula Tools → Reconcile Two Lists...**: compares two lists by the total amount per key (one or
   two key columns), with a tolerance. The result is a new workbook with differences, keys only in one
-  list, matched keys and rows left out, tied back to both lists with live formulas.
+  list, matched keys and rows left out. The summary says at the top whether the lists agree, and
+  checks that every source row is in the report.
 - **Format Tools → Copy Styles Between Workbooks...**: copies the styles you tick; keep, replace or
   rename when the name is taken. Each copy is read back and checked.
 - Settings, About, What's New, Formula Problems and Create Panel Chart have the look of the newer

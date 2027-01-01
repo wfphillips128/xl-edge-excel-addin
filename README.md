@@ -392,8 +392,8 @@ the ribbon:
 - **Reconcile Two Lists** (in Formula Tools) — compares two lists, such as a
   ledger and a bank statement, by the total amount per key, with a tolerance and
   one or two key columns. The result is a new workbook: differences, keys only in
-  one list, matched keys and rows left out, all tied back to both lists with live
-  formulas.
+  one list, matched keys and rows left out. The summary says at the top whether
+  the lists agree, and checks that every source row is in the report.
 - **Copy Styles Between Workbooks** (in Format Tools) — copies the cell styles you
   tick from one open workbook to another. When a name is taken, keep the style
   there, replace it, or add the copy under a new name.

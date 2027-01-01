@@ -7,13 +7,17 @@ Option Private Module
 '  Writes the result of modReconcile to a NEW workbook: Summary, Amount Differences,
 '  Only in A, Only in B, Matched and Left Out.
 '
-'  The Summary is made of live formulas over the other sheets, and ties them to the
-'  totals Excel read from the two source columns. So a reviewer can check the
-'  arithmetic without trusting this code.
+'  The Summary answers two separate questions, with live formulas over the other sheets:
+'   1. Do the lists agree? At the top, in red or green. Judged by the keys, not by the
+'      total: differences that cancel out still count.
+'   2. Is every source row in this report? At the bottom. Compares the report with the
+'      row counts and totals read from the two source lists, so a dropped row shows.
 ' ============================================================================
 
 Private Const RC_HEAD As Long = &H467321               ' the XL Edge green (BGR)
 Private Const RC_BAND As Long = &HF8F6F5               ' light gray
+Private Const RC_BAD As Long = &H2B2BC0                ' dark red
+Private Const RC_BADFILL As Long = &HE6E6FD            ' light red
 Private Const TOP_ROW As Long = 4                      ' the header row of each list sheet
 Private Const AMT As String = "#,##0.00_);(#,##0.00);0.00_)"
 Private Const CNT As String = "#,##0"
@@ -341,14 +345,20 @@ Private Sub WriteReconSummary(ByVal ws As Worksheet, ByVal tol As Double, ByVal 
     ws.Range("B19:F19").formula = "=SUM(B14:B18)"
     ws.Range("G14:G19").formula = "=ROUND(D14-F14,6)"
 
-    ' ---- tie-out
-    ws.Range("A21").value = "In the source, added up by Excel"
-    ws.Range("A22").value = "Check: must be zero"
-    ws.Range("C22:F22").formula = "=ROUND(C19-C21,2)"
-    ws.Range("G21").formula = "=ROUND(D21-F21,6)"
-    ws.Range("G22").formula = "=ROUND(SUM(G14:G18)-G21,2)"
-    ws.Range("A23").value = "Result of the checks"
-    ws.Range("B23").formula = "=IF(AND(COUNT(C22:G22)=5,SUMPRODUCT(ABS(C22:G22))=0),""Everything ties out"",""DOES NOT TIE OUT"")"
+    ' ---- is every source row in this report?
+    ws.Range("A21").value = "Read from the source lists"
+    ws.Range("A22").value = "Missing from this report"
+    ws.Range("C22:F22").formula = "=ROUND(C21-C19,2)"
+    ws.Range("A23").value = "Is every source row in this report?"
+    ws.Range("B23").formula = "=IF(AND(COUNT(C22:F22)=4,SUMPRODUCT(ABS(C22:F22))=0),""Yes, all rows and amounts"",""NO, do not use this report"")"
+
+    ' ---- do the lists agree? FIXED, not TEXT: TEXT needs other format codes in other countries
+    ws.Range("A3").formula = "=IF(LEFT(B23,3)<>""Yes"",""THIS REPORT IS INCOMPLETE. See row 23.""," & _
+        "IF(B15+B16+B17+C18+E18=0,""THE LISTS AGREE. Keys matched""&IF(ROUND(G19,2)=0,"""","" within the tolerance"")&"": ""&B14&"". ""," & _
+        """THE LISTS DO NOT AGREE. ""&IF(B15>0,""Different amounts: ""&B15&"" of ""&B19&"" keys. "","""")&IF(B16>0,""Only in A: ""&B16&"". "","""")&" & _
+        "IF(B17>0,""Only in B: ""&B17&"". "","""")&IF(C18+E18>0,""Rows left out: ""&(C18+E18)&"". "",""""))" & _
+        "&IF(ROUND(G19,2)=0,IF(B15+B16+B17+C18+E18=0,"""",""The grand totals are equal.""),""In total, A is ""&FIXED(ABS(G19),2)&IF(G19>0,"" more"","" less"")&"" than B" & _
+        IIf(mFlip, " (sign reversed)", "") & "."") )"
 
     For Each head In Array("A4:C4", "A13:G13")
         With ws.Range(head)
@@ -361,14 +371,26 @@ Private Sub WriteReconSummary(ByVal ws As Worksheet, ByVal tol As Double, ByVal 
     ws.Range("E14:E22").NumberFormat = CNT
     ws.Range("D14:D22").NumberFormat = AMT
     ws.Range("F14:G22").NumberFormat = AMT
+    With ws.Range("A3")
+        .Font.Size = 12
+        .Font.bold = True
+        .Font.Color = RC_BAD
+        .VerticalAlignment = xlCenter
+        .EntireRow.rowHeight = 30
+        .FormatConditions.Add(xlExpression, , "=LEFT($A$3,15)=""THE LISTS AGREE""").Font.Color = RC_HEAD
+    End With
+    ' the lines that keep the lists from agreeing, and the total they add up to
+    With ws.Range("A15:G18").FormatConditions.Add(xlExpression, , "=N($B15)+$C15+$E15>0")
+        .Interior.Color = RC_BADFILL
+        .Font.Color = RC_BAD
+    End With
+    ws.Range("G19").FormatConditions.Add(xlExpression, , "=ROUND($G$19,2)<>0").Font.Color = RC_BAD
     ws.Range("B13:G13").HorizontalAlignment = xlRight
     ws.Range("A19:G19").Font.bold = True
     ws.Range("A19:G19").Borders(xlEdgeTop).LineStyle = xlContinuous
     ws.Range("A22:G22").Interior.Color = RC_BAND
-    ws.Range("A23:B23").Font.bold = True
-    With ws.Range("B23").FormatConditions.Add(xlExpression, , "=$B$23<>""Everything ties out""")
-        .Font.Color = RGB(192, 43, 43)
-    End With
+    ws.Range("A21:G23").Font.Color = &H606060
+    ws.Range("A22:G23").FormatConditions.Add(xlExpression, , "=LEFT($B$23,3)<>""Yes""").Font.Color = RC_BAD
     ws.Range("B8:C9").HorizontalAlignment = xlLeft
     ws.Range("B5:C7").WrapText = True
     ws.Range("A5:C10").VerticalAlignment = xlTop
@@ -376,6 +398,7 @@ Private Sub WriteReconSummary(ByVal ws As Worksheet, ByVal tol As Double, ByVal 
     ws.Columns(2).ColumnWidth = 36
     ws.Columns(3).ColumnWidth = 36
     ws.Range("D:G").ColumnWidth = 20
+    ws.Range("5:7").EntireRow.AutoFit                  ' again: the first time, the columns were still narrow
 End Sub
 
 Private Sub PutBoth(ByVal ws As Worksheet, ByVal r As Long, ByVal caption As String, ByVal tabName As String)

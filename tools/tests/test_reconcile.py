@@ -52,7 +52,7 @@ def grid(ws, cols, top=5):
 
 
 def main(xlam=None):
-    with VbaSession(workbook=xlam or DEFAULT, watchdog=75) as s:
+    with VbaSession(workbook=xlam or DEFAULT, watchdog=115) as s:
         m = s.wb.VBProject.VBComponents.Add(1)
         m.Name = "zzTest"
         m.CodeModule.AddFromString(CODE)
@@ -78,10 +78,22 @@ def main(xlam=None):
             wb = xl.Workbooks(r[5:])
             return r, wb
 
-        def tie(label, wb):
+        RED, GREEN, FILL = 0x2B2BC0, 0x467321, 0xE6E6FD
+
+        def tie(label, wb, verdict=None):
             su = wb.Worksheets("Summary")
-            checks = [c for c in su.Range("C22:G22").Value2[0]]
-            check(f"{label}: everything ties out", su.Range("B23").Value2 == "Everything ties out" and checks == [0.0] * 5, (su.Range("B23").Value2, checks))
+            checks = [c for c in su.Range("C22:F22").Value2[0]]
+            check(f"{label}: every source row is in the report", su.Range("B23").Value2.startswith("Yes") and checks == [0.0] * 4, (su.Range("B23").Value2, checks))
+            # the verdict, worked out again here from the other sheets
+            bad = [n for n in ("Amount Differences", "Only in A", "Only in B", "Left Out") if grid(wb.Worksheets(n), 4)]
+            a3, color = su.Range("A3").Value2, su.Range("A3").DisplayFormat.Font.Color
+            check(f"{label}: the verdict is {'red, not agreeing' if bad else 'green, agreeing'}",
+                  a3.startswith("THE LISTS DO NOT AGREE." if bad else "THE LISTS AGREE.") and color == (RED if bad else GREEN), (a3, bad, color))
+            marked = [su.Range(f"A{r}").Value2.split(" (")[0].replace("Amount differs", "Amount Differences").replace("Left out", "Left Out")
+                      for r in range(14, 19) if su.Range(f"G{r}").DisplayFormat.Interior.Color == FILL]
+            check(f"{label}: exactly the lines with differences are marked", marked == bad, (marked, bad))
+            if verdict:
+                check(f"{label}: the verdict's words", a3.strip() == verdict.strip(), a3)
 
         # ---- small, by hand
         a = put(A, [("Invoice", "Name", "Amount"), ("INV-1", "x", 100), ("INV-2", "x", 50.10), ("INV-2", "x", 0.20), ("inv-3 ", "x", 7), ("00123", "x", 5),
@@ -102,14 +114,15 @@ def main(xlam=None):
         lo = get("Left Out", 7)
         check("left out: blank key, number stored as text, blank amount", [(x[0], x[1], x[6]) for x in lo] == [
             ("A", 9, "The key is blank"), ("A", 10, "The amount is a number stored as text"), ("A", 11, "The amount is blank")], lo)
-        tie("small lists", wb)
+        tie("small lists", wb, "THE LISTS DO NOT AGREE. Different amounts: 2 of 9 keys. Only in A: 2. Only in B: 2. Rows left out: 3. In total, A is 24.49 more than B.")
         check("hidden rows are included and counted", wb.Worksheets("Summary").Range("B8").Value2 == 1, wb.Worksheets("Summary").Range("B8").Value2)
         check("the key 00123 is still text in the report", xl.WorksheetFunction.IsText(wb.Worksheets("Only in A").Range("A5")))
         if KEEP:
             wb.SaveCopyAs(KEEP)
         # a broken report must not look fine
         wb.Worksheets("Matched").Range("B5").Value2 = 1
-        check("a changed figure shows as not tying out", wb.Worksheets("Summary").Range("B23").Value2 == "DOES NOT TIE OUT")
+        su = wb.Worksheets("Summary")
+        check("a changed figure shows as incomplete, at the top too", su.Range("B23").Value2.startswith("NO") and "INCOMPLETE" in su.Range("A3").Value2, su.Range("A3").Value2)
         wb.Close(False)
 
         r, wb = go(a, 1, 3, b, 1, 2, tol=0.01, zeros=True)
@@ -121,6 +134,19 @@ def main(xlam=None):
         r, wb = go(a, 1, 3, b, 1, 2, loose=False)
         check("exact text: inv-3 and INV-3 differ", "INV-3" in [x[0] for x in grid(wb.Worksheets("Only in B"), 4)] and "inv-3 " in [x[0] for x in grid(wb.Worksheets("Only in A"), 4)])
         tie("exact text", wb); wb.Close(False)
+
+        # ---- the verdict. First the case a user met: every key in both lists, amounts that differ
+        say = lambda label, la, lb, want, **kw: (lambda wb: (tie(label, wb, want), wb.Close(False)))(   # noqa: E731
+            go(put(A, [("K", "Q1")] + la), 1, 2, put(B, [("K", "Q1")] + lb), 1, 2, **kw)[1])
+        say("amounts differ", [("a", 8000), ("b", 11494.04), ("c", 5)], [("a", 8000), ("b", 0), ("c", 5)],
+            "THE LISTS DO NOT AGREE. Different amounts: 1 of 3 keys. In total, A is 11,494.04 more than B.")
+        say("differences that cancel out", [("a", 10), ("b", 20)], [("a", 20), ("b", 10)],
+            "THE LISTS DO NOT AGREE. Different amounts: 2 of 2 keys. The grand totals are equal.")
+        say("same lists", [("a", 10), ("b", 20)], [("b", 20), ("a", 10)], "THE LISTS AGREE. Keys matched: 2. ")
+        say("within the tolerance", [("a", 10), ("b", 20)], [("a", 10.05), ("b", 20)],
+            "THE LISTS AGREE. Keys matched within the tolerance: 2. In total, A is 0.05 less than B.", tol=0.05)
+        say("only a row left out", [("a", 10), (None, 4)], [("a", 10)],
+            "THE LISTS DO NOT AGREE. Rows left out: 1. In total, A is 4.00 more than B.")
 
         # ---- two keys, one of them a date in another format; errors
         a = put(A, [("Date", "Account", "Amount"), (46000, "Cash", 10), (46000, "Bank", 20), (46001, "Cash", 30), (46002, None, 4), (46003, "Cash", 1)])
