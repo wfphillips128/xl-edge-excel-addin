@@ -21,8 +21,8 @@ Free to use and free to modify. MIT licensed. No sign-up, no trial, no marketing
 > `LAMBDA` (Microsoft 365 / Excel 2024). This is a `.xlam` add-in; there is no
 > Mac or web build.
 
-**Overview in PDF:** a 12-page [brochure](docs/XL-Edge-brochure.pdf) (US Letter,
-for printing or email) and a 14-page [carousel](docs/XL-Edge-carousel.pdf)
+**Overview in PDF:** a [brochure](docs/XL-Edge-brochure.pdf) (US Letter,
+for printing or email) and a [carousel](docs/XL-Edge-carousel.pdf)
 (the LinkedIn version).
 
 **Guides:** twelve step-by-step [XL Edge Guides](#guides), each a PDF with an
