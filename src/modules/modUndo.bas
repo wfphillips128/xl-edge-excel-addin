@@ -52,6 +52,7 @@ Private mAfter As Collection
 ' ----------------------------------------------------------------------------
 Public Function Remember(ByVal title As String, ByVal rg As Range, ByVal what As Long, _
                          Optional ByVal isToggle As Boolean) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim why As String
     StartUndo title, isToggle
     why = AddToUndo(rg, what)
@@ -65,6 +66,7 @@ End Function
 ' For a command that works on the selection whatever it is: a chart or a shape has no cells to
 ' remember, and the command goes on as it always has.
 Public Function RememberSelection(ByVal title As String, ByVal what As Long, Optional ByVal isToggle As Boolean) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     If TypeName(Application.Selection) = "Range" Then
         RememberSelection = Remember(title, Application.Selection, what, isToggle)
     Else
@@ -82,6 +84,7 @@ End Sub
 
 ' "" when remembered; otherwise the reason it cannot be, and the command is not undoable.
 Public Function AddToUndo(ByVal rg As Range, ByVal what As Long) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim a As Range, b As clsUndoBlock, used As Range
     If rg Is Nothing Or mNewBlocks Is Nothing Then Exit Function
     If rg.Areas.count > 2000 Then
@@ -109,6 +112,7 @@ Public Function AddToUndo(ByVal rg As Range, ByVal what As Long) As String
 End Function
 
 Public Function ConfirmWithoutUndo(ByVal title As String, ByVal why As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     ConfirmWithoutUndo = ConfirmDestructive(title & " cannot be undone this time: " & why & "." & vbCrLf & vbCrLf & _
                                             "Go ahead anyway?", title)
     If ConfirmWithoutUndo Then ForgetLast            ' Excel drops the earlier entry as soon as cells change
@@ -300,5 +304,6 @@ End Sub
 
 ' For the checks: what Undo would take back, "" when nothing.
 Public Function UndoTitle() As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     UndoTitle = mTitle
 End Function

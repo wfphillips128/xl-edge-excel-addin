@@ -14,6 +14,7 @@ Option Private Module
 
 Public Function AskText(ByVal title As String, ByVal prompt As String, ByVal startWith As String, _
                         ByRef answer As String, Optional ByVal note As String) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim f As frmPrompt
     Set f = New frmPrompt
     f.SetUpText title, prompt, startWith, note, False
@@ -29,6 +30,7 @@ End Function
 Public Function AskNumber(ByVal title As String, ByVal prompt As String, ByVal startWith As String, _
                           ByRef answer As Double, Optional ByVal note As String, _
                           Optional ByVal wholeOnly As Boolean, Optional ByVal notZero As Boolean) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim f As frmPrompt
     Set f = New frmPrompt
     f.SetUpText title, prompt, startWith, note, True, wholeOnly, notZero
@@ -46,6 +48,7 @@ End Function
 Public Function AskChoice(ByVal title As String, ByVal prompt As String, ByVal items As Variant, _
                           ByRef picked As Long, Optional ByVal choices As Variant, _
                           Optional ByRef choice As Long) As Boolean
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim f As frmPrompt
     Set f = New frmPrompt
     f.SetUpList title, prompt, items, picked, choices, choice

@@ -78,6 +78,7 @@ End Function
 ' style that was not simply copied, one per line.
 Public Function CopyStylesTo(ByVal src As Workbook, ByVal dst As Workbook, ByVal names As Variant, ByVal mode As Long, _
                              ByRef details As String) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim there As Object, nm As Variant, target As String, why As String, from As Variant
     Dim added As Long, replaced As Long, same As Long, kept As Long, failed As Long, exists As Boolean
     Dim screenWas As Boolean, was As Workbook, n As Long, msg As String

@@ -36,33 +36,50 @@ End Sub
 ' BEGIN GENERATED (tools\release.py)
 Public Function WhatsNewText() As String
     Dim s As String
-    s = s & "XL Edge 2.46: Model Map" & vbCrLf
+    s = s & "XL Edge 2.47: Undo, Reconcile Two Lists and your own shortcut keys" & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "New: Formula Tools > Model Map..." & vbCrLf
-    s = s & "A map of every worksheet that shows which formulas are copies and which have to be read, so you can judge a model you did not build, or check your own before you send it." & vbCrLf
+    s = s & "Changed: the shortcut keys" & vbCrLf
+    s = s & "* Date formats moved from Ctrl-Shift-5 to Ctrl-Shift-3. Ctrl-Shift-5 is Excel's percent format again." & vbCrLf
+    s = s & "* On by default: 1 number formats, 3 date formats, R fill right, D fill down and U formula bar." & vbCrLf
+    s = s & "* Off by default: number scale, font size, fonts, font colors and fill colors. Excel has those keys back." & vbCrLf
+    s = s & "* Choose your own in Settings > Shortcuts: each of the ten commands can have any number or letter, or none. The switch that turns all XL Edge shortcuts on or off is on that page to"
+    s = s & "o." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "* Every cell gets a marker: copied from the left, from above or both, new, or repeated from elsewhere on the sheet. Typed numbers that no formula uses are marked too." & vbCrLf
-    s = s & "* Dynamic arrays have their own color, with a # on the formula, dots on the cells it fills and an outline around the range." & vbCrLf
-    s = s & "* What breaks the pattern stands out: a formula that differs from its neighbors, or a number typed over a formula. These are listed, most important first, with the formula the patt"
-    s = s & "ern expects." & vbCrLf
-    s = s & "* Statistics and a plain reading, for example Consistent or Inconsistent: distinct formulas, blocks, copied formulas and more. The rules behind the reading are shown." & vbCrLf
-    s = s & "* A review checklist with one line for each distinct formula and room for comments." & vbCrLf
-    s = s & "* Two ways to draw it. In a new workbook, which leaves the model unchanged, or painted over the model in colors that Remove painted map takes off again. Before painting, XL Edge re"
-    s = s & "commends working read-only or on a copy." & vbCrLf
-    s = s & "* Double-click a cell on the map to go to that cell in the model." & vbCrLf
+    s = s & "New: Undo for XL Edge commands" & vbCrLf
+    s = s & "Ctrl+Z now takes back the latest XL Edge command that changed cell contents or formats, also when it worked on several sheets." & vbCrLf
     s = s & "" & vbCrLf
-    s = s & "Good to know" & vbCrLf
-    s = s & "* Consistent means the pattern holds, not that the formula is right." & vbCrLf
-    s = s & "* Table columns such as [@Jan] and [@Feb] count as different formulas, because their text differs." & vbCrLf
+    s = s & "* If you changed some of the cells after the command, XL Edge asks before it overwrites them." & vbCrLf
+    s = s & "* Pressing a format shortcut several times on the same cells counts as one step." & vbCrLf
+    s = s & "* One step only, and no redo. As with any macro, Excel's own earlier undo steps are gone once a command has run." & vbCrLf
+    s = s & "* Commands that change the contents of more than 300,000 cells say beforehand that they cannot be undone." & vbCrLf
+    s = s & "* Not covered: removing empty rows or columns, Shrink File, Delete Custom Styles, page setup and footers, pivot table formatting, and inserted statistics functions." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "New: Formula Tools > Reconcile Two Lists..." & vbCrLf
+    s = s & "Compares two lists, such as a ledger and a bank statement, by the total amount per key." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "* Choose each list, its key column (two if you need them) and its amount column. The lists can be in different workbooks." & vbCrLf
+    s = s & "* Set a tolerance, reverse the sign of one list, and choose how strictly keys must match." & vbCrLf
+    s = s & "* The result is a new workbook: a summary, amount differences, keys only in one list, and matched keys. Rows that could not be used are listed with the reason, never dropped silent"
+    s = s & "ly." & vbCrLf
+    s = s & "* The summary ties every row and amount back to your lists with live formulas." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "New: Format Tools > Copy Styles Between Workbooks..." & vbCrLf
+    s = s & "Copies the cell styles you tick from one open workbook to another. If a style name is already there, keep it, replace it, or add the copy under a new name. Every copied style is re"
+    s = s & "ad back and checked. This cannot be undone with Ctrl+Z." & vbCrLf
+    s = s & "" & vbCrLf
+    s = s & "Improved" & vbCrLf
+    s = s & "* Settings, About, What's New, Formula Problems and Create Panel Chart have the same clean look as the newer windows." & vbCrLf
+    s = s & "* Commands that ask for a value use one matching window, where Enter is OK and Esc is Cancel. Insert Symbol is now a list to pick from." & vbCrLf
     s = s & "" & vbCrLf
     s = s & "Fixed" & vbCrLf
-    s = s & "* Import LAMBDA library from Excel file stopped with ""Type mismatch"" when no workbook was open, with ""Error 91"" when another open workbook had the same name, and with an error when"
-    s = s & " the file was in Protected View. All three now work, and Import My Settings has the same fixes." & vbCrLf
-    s = s & "* A library or settings file that is already open now stays open. Before, the import closed it and unsaved changes in it were lost." & vbCrLf
-    s = s & "* Importing a LAMBDA library never runs macros in the file you pick." & vbCrLf
-    s = s & "* XL Edge's windows open on the monitor that Excel is on. Before, they always opened on the primary monitor." & vbCrLf
-    s = s & "* Workbook Analysis counts these correctly: What-If data tables, trim references such as A1:.A9, and LET or LAMBDA variables that share a workbook name. Names that hold a LAMBDA ar"
-    s = s & "e no longer evaluated, which could mark the workbook as changed." & vbCrLf
+    s = s & "* With one cell selected, several commands changed the whole sheet. These include Multiply or Divide Range, Trim Spaces, prefix and suffix, blanks, SUM to SUBTOTAL and Remove Formu"
+    s = s & "las from Selection. They now change only what you selected." & vbCrLf
+    s = s & "* Remove Same Sheet Refs could make a formula point to the wrong cell. On a sheet named Data, =OldData!A1 became =OldA1. References to other sheets are now left alone." & vbCrLf
+    s = s & "* Removing formulas kept only the first value of a dynamic array. All its values now stay." & vbCrLf
+    s = s & "* Multiply or Divide Range gave wrong numbers when the selection had gaps (made with Ctrl-click)." & vbCrLf
+    s = s & "* Text such as 00123 stays text. Before, Trim Spaces and other text commands could turn it into the number 123, and Change Sign into -123." & vbCrLf
+    s = s & "* The Change Case commands no longer replace formulas with their results." & vbCrLf
+    s = s & "* Auto Color Selection no longer colors formulas outside the selection." & vbCrLf
     WhatsNewText = s
 End Function
 ' END GENERATED

@@ -61,7 +61,7 @@ Private Sub UserForm_Initialize()
         If nm = ActiveWorkbook.name Then cboTo.ListIndex = cboTo.ListCount - 1
     Next nm
     If cboTo.ListIndex < 0 Then cboTo.ListIndex = 0
-    cboFrom.ListIndex = IIf(cboTo.ListIndex = 0, 1, 0)
+    cboFrom.ListIndex = IIf(cboTo.ListIndex = 0 And cboFrom.ListCount > 1, 1, 0)
 
     modModernUI.AddLabel Me, "lblFilter", "Styles whose name contains", 12, 69, 136, 14
     Set txtFilter = modModernUI.AddText(Me, "txtFilter", 150, 66, 150)

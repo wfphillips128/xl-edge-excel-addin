@@ -23,6 +23,7 @@ Private mFlip As Boolean
 Private mNK As Long                                    ' key columns on the list sheets: 1 or 2
 
 Public Function ExportReconciliation() As Workbook
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim wb As Workbook, i As Long, names As Variant, ok As Boolean, errNum As Long, errTxt As String
     Dim screenWas As Boolean, eventsWere As Boolean, tol As Double, loose As Boolean, zeros As Boolean
     On Error GoTo CleanExit

@@ -380,12 +380,23 @@ the ribbon:
 
 - **Page setup & footers** — standard page setup, portrait/landscape switches,
   confidentiality-footer management, insert company name.
-- **Format Tools** (29 commands) — expand/collapse the formula bar, toggle
+- **Format Tools** (30 commands) — expand/collapse the formula bar, toggle
   gridlines, speak cell contents, unmerge & center across (selection, selected
   sheets or all sheets), number-scale and date-format toggles,
   financial-formatting presets, font/colour/fill toggles, indent handling,
   remove empty rows & columns, strip special formatting, set row heights /
   column widths across a selection or the whole sheet, and more.
+- **Undo** — Ctrl+Z takes back the latest command that changed cell contents or
+  formats, even over several sheets. It does not cover removing empty rows or
+  columns, Shrink File, deleting styles, page setup or pivot table formatting.
+- **Reconcile Two Lists** (in Formula Tools) — compares two lists, such as a
+  ledger and a bank statement, by the total amount per key, with a tolerance and
+  one or two key columns. The result is a new workbook: differences, keys only in
+  one list, matched keys and rows left out, all tied back to both lists with live
+  formulas.
+- **Copy Styles Between Workbooks** (in Format Tools) — copies the cell styles you
+  tick from one open workbook to another. When a name is taken, keep the style
+  there, replace it, or add the copy under a new name.
 - **Workbook Analysis** (in Formula Tools) — one window that lists what is in a
   workbook: warnings, hidden sheets, links, every kind of formula (errors,
   inconsistent, typed numbers, references to blank cells…), inputs nothing uses,
@@ -400,7 +411,7 @@ the ribbon:
   important first, with a review checklist and statistics on distinct formulas
   and blocks. It writes to a new workbook, or paints the model in colors you can
   remove again. Double-click a map cell to go to that cell in the model.
-- **Formula Tools** (40 commands) — fill right/down, wrap with `ROUND` /
+- **Formula Tools** (41 commands) — fill right/down, wrap with `ROUND` /
   `IFERROR` / parentheses / sign-flip, convert to absolute or relative
   references, change `SUM` to `SUBTOTAL`, list a formula as text,
   trim/prefix/suffix text, a **Multiply or Divide Range** sub-menu (by 1000 or
@@ -427,12 +438,12 @@ A settings form and an About dialog. Constants (footer text, default row
 heights and column widths, formula-bar sizes) live in the settings store, so the
 defaults are yours to change without touching code.
 
-**Keyboard shortcuts.** XL Edge registers ten Ctrl-Shift shortcuts:
-**1** number formats, **2** number scale, **3** font size, **4** fonts,
-**5** date formats, **6** font colours, **7** fill colours, **R** fill right, **D** fill down and
-**U** expand/collapse the formula bar. **Use the XL Edge Shortcuts?** in
-Settings turns them off and gives Excel its own keys back; the change applies
-on Save, with no restart.
+**Keyboard shortcuts.** Five Ctrl-Shift shortcuts are on by default: **1** number
+formats, **3** date formats, **R** fill right, **D** fill down and **U**
+expand/collapse the formula bar. In **Settings > Shortcuts** you can change those
+keys, give one to number scale, font size, fonts, font colours or fill colours,
+or turn all XL Edge shortcuts off. Keys you don't use stay Excel's own. Changes
+apply on Save, with no restart.
 
 ---
 

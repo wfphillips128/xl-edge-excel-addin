@@ -161,6 +161,7 @@ End Sub
 
 ' For the support text: "1 Toggle Number Formats, 3 Toggle Date Formats, ..."
 Public Function ShortcutsInUse() As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim k As Variant, i As Long, s As String
     k = ChosenKeys()
     For i = 1 To SHORTCUT_COUNT
@@ -171,5 +172,6 @@ End Function
 
 ' For the checks.
 Public Function KeysTaken() As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     KeysTaken = mTaken
 End Function

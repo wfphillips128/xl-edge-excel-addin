@@ -132,6 +132,7 @@ Public Function ReconcileLists(ByVal a As Range, ByVal aKey As Long, ByVal aKey2
                                ByVal b As Range, ByVal bKey As Long, ByVal bKey2 As Long, ByVal bAmt As Long, _
                                ByVal tol As Double, ByVal flipB As Boolean, ByVal loose As Boolean, _
                                ByVal dropZeros As Boolean) As String
+    If modXLEdgeHelpers.FromCell() Then Exit Function
     Dim side As Long
     If a Is Nothing Then ReconcileLists = "Choose list A.": Exit Function
     If b Is Nothing Then ReconcileLists = "Choose list B.": Exit Function
