@@ -24,6 +24,7 @@ Public Const UI_ACCENT As Long = &H467321        ' RGB(33,115,70) a green close 
 Public Const UI_ACCENT_HOVER As Long = &H365A18  ' RGB(24,90,54)
 Public Const UI_BTN_HOVER As Long = &HECF0EA     ' RGB(234,240,236)
 Public Const UI_DISABLED As Long = &HA0A0A0      ' RGB(160,160,160)
+Public Const UI_ERROR As Long = &H2B2BC0         ' RGB(192,43,43) what is wrong with an entry
 Public Const UI_FONT As String = "Segoe UI"
 Public Const UI_FONT_SIZE As Single = 9
 
@@ -228,6 +229,18 @@ Public Function AddEscapeButton(ByVal frm As Object) As MSForms.CommandButton
         .TabStop = False
     End With
     Set AddEscapeButton = c
+End Function
+
+' An off-screen CommandButton with Default = True, so Enter reaches the form's cmdEnter_Click.
+Public Function AddEnterButton(ByVal frm As Object) As MSForms.CommandButton
+    Dim c As MSForms.CommandButton
+    Set c = frm.Controls.Add("Forms.CommandButton.1", "cmdEnter", True)
+    With c
+        .Left = -200: .top = 30: .width = 20: .Height = 20
+        .Default = True
+        .TabStop = False
+    End With
+    Set AddEnterButton = c
 End Function
 
 ' Return every flat button in a collection to its resting colour (call from the

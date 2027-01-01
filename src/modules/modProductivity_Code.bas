@@ -13,109 +13,81 @@ Option Explicit
 
 
 
-Private Sub ApplyFactorToSelection(factor As Double)
-'Multiplies the numeric CONSTANTS in the selection by factor. Formulas are left
-'alone by construction -- SpecialCells(xlCellTypeConstants) never returns them.
+Private Sub ApplyFactorToSelection(ByVal title As String, ByVal factor As Double, Optional ByVal divide As Boolean)
+'Multiplies (or divides) the typed numbers in the selection. Formulas and dates are left alone.
+'
+'Each block of numbers is read and written by itself. Before 2.47 a selection with a gap in it
+'(a formula, a blank) was read as its first block only, and those values were written over the
+'other blocks; and with one cell selected, every number on the sheet was changed.
 
-    Const TITLE_TXT As String = "Scale Selection"
-
-    Dim rng As Range
-    Dim data As Variant
-    Dim r As Long, c As Long
+    Dim rg As Range, cellsToDo As Range, area As Range
+    Dim v As Variant, typed As Variant
+    Dim r As Long, c As Long, n As Long
     Dim errNum As Long
     Dim errTxt As String
 
-    If TypeName(Application.Selection) <> "Range" Then Exit Sub
-
-    ' Restrict to numeric constants only
-    On Error Resume Next
-    Set rng = Application.Selection.SpecialCells(xlCellTypeConstants, xlNumbers)
-    Err.Clear
-    On Error GoTo 0
-
-    If rng Is Nothing Then
-        MsgBox "No numeric constant cells found in selection.", vbExclamation, TITLE_TXT
+    If Not GetSelectionRange(rg, False, title) Then Exit Sub
+    Set cellsToDo = CellsOfType(rg, xlCellTypeConstants, xlNumbers)
+    If cellsToDo Is Nothing Then
+        MsgBox "There are no typed numbers in the selection.", vbInformation, title
         Exit Sub
     End If
+    If Not modUndo.Remember(title, cellsToDo, modUndo.UW_CONTENT) Then Exit Sub
 
-    On Error GoTo CleanUp
+    On Error GoTo CleanExit
     AppStateManager.FastModeOn
-
-    data = rng.value
-
-    ' Handle single-cell case (not an array)
-    If Not IsArray(data) Then
-        If IsNumeric(data) Then data = data * factor
-    Else
-        For r = 1 To UBound(data, 1)
-            For c = 1 To UBound(data, 2)
-                If Not IsError(data(r, c)) Then
-                    If IsNumeric(data(r, c)) And Not IsEmpty(data(r, c)) Then
-                        data(r, c) = data(r, c) * factor
-                    End If
+    For Each area In cellsToDo.Areas
+        v = CellGrid(area.Value2)
+        typed = CellGrid(area.value)                  ' .Value says which numbers are dates
+        For r = 1 To UBound(v, 1)
+            For c = 1 To UBound(v, 2)
+                If VarType(v(r, c)) = vbDouble And VarType(typed(r, c)) <> vbDate Then
+                    If divide Then v(r, c) = v(r, c) / factor Else v(r, c) = v(r, c) * factor
+                    n = n + 1
                 End If
             Next c
         Next r
-    End If
+        area.Value2 = v
+    Next area
 
-    rng.value = data
-
-CleanUp:
+CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
-    ReportError errNum, errTxt, TITLE_TXT
+    modUndo.Offer
+    ReportError errNum, errTxt, title
+    If errNum = 0 And n = 0 Then MsgBox "The selection holds dates but no other typed numbers.", vbInformation, title
 End Sub
 
 
 Sub MultiplyBy1000(control As IRibbonControl)
-    ApplyFactorToSelection 1000
+    ApplyFactorToSelection "Multiply by 1000", 1000
 End Sub
 
 
 
 Sub DivideBy1000(control As IRibbonControl)
-    ApplyFactorToSelection 0.001
+    ApplyFactorToSelection "Divide by 1000", 1000, True
 End Sub
 
 
 Sub MultiplyByUserInput(control As IRibbonControl)
+    Const TITLE_TXT As String = "Multiply Range"
+    Dim factor As Double
 
-    Dim factor As Variant
-
-    factor = Application.InputBox("Enter multiplication factor:", Type:=1)
-
-    ' Handle Cancel
-    If factor = False Then Exit Sub
-
-    ' Block zero or blank-equivalent
-    If factor = 0 Then
-        MsgBox "Multiplication factor must be non-zero.", vbExclamation
-        Exit Sub
-    End If
-
-    ApplyFactorToSelection 1 * factor
-
+    If Not modPrompts.AskNumber(TITLE_TXT, "Multiply the typed numbers in the selection by:", "", factor, _
+                                "Formulas and dates are left alone.", False, True) Then Exit Sub
+    ApplyFactorToSelection TITLE_TXT, factor
 End Sub
 
 
 Sub DivideByUserInput(control As IRibbonControl)
+    Const TITLE_TXT As String = "Divide Range"
+    Dim divisor As Double
 
-    Dim divisor As Variant
-
-    divisor = Application.InputBox("Enter divisor:", Type:=1)
-
-    ' Handle Cancel
-    If divisor = False Then Exit Sub
-
-    ' Block zero
-    If divisor = 0 Then
-        MsgBox "Divisor must be non-zero.", vbExclamation
-        Exit Sub
-    End If
-
-    ApplyFactorToSelection 1 / divisor
-
+    If Not modPrompts.AskNumber(TITLE_TXT, "Divide the typed numbers in the selection by:", "", divisor, _
+                                "Formulas and dates are left alone.", False, True) Then Exit Sub
+    ApplyFactorToSelection TITLE_TXT, divisor, True
 End Sub
 
 
@@ -128,8 +100,8 @@ Public Sub FormatSelectedColumns(control As IRibbonControl)
     Dim targetRange As Range
     Dim rngUsed As Range
     
-    Dim formatChoice As Variant
-    Dim modeChoice As Variant
+    Dim formatChoice As Long
+    Dim modeChoice As Long
     Dim formatString As String
     
 
@@ -138,46 +110,13 @@ Public Sub FormatSelectedColumns(control As IRibbonControl)
     Set rngSel = Application.Selection
     Set ws = rngSel.Worksheet
 
-    ' -------------------------
-    ' MODE TOGGLE (default = RANGE)
-    ' -------------------------
-    modeChoice = Application.InputBox( _
-        prompt:="Select mode:" & vbCrLf & _
-                "1 = Column Mode (used rows only)" & vbCrLf & _
-                "2 = Range Mode (default)", _
-        title:="Formatting Mode", _
-        Type:=1)
+    formatChoice = 1
+    modeChoice = 1
+    If Not modPrompts.AskChoice("Format Selected Column", "Number format:", _
+            Array("Comma", "Currency", "Percent", "Multiple", "Variance", "Variance percent", "Factor", "Date", "Year"), _
+            formatChoice, Array("The selected cells", "The whole column, used rows only"), modeChoice) Then Exit Sub
 
-    ' Default to Range Mode if Cancel or blank
-    If modeChoice = False Or modeChoice = 0 Then
-        modeChoice = 2
-    End If
-
-    If modeChoice <> 1 And modeChoice <> 2 Then
-        MsgBox "Invalid selection. Choose 1 or 2.", vbExclamation
-        Exit Sub
-    End If
-
-    ' -------------------------
-    ' FORMAT SELECTION
-    ' -------------------------
-    formatChoice = Application.InputBox( _
-        prompt:="Select format:" & vbCrLf & _
-                "1 = Comma" & vbCrLf & _
-                "2 = Currency" & vbCrLf & _
-                "3 = Percent" & vbCrLf & _
-                "4 = Multiple" & vbCrLf & _
-                "5 = Variance" & vbCrLf & _
-                "6 = Variance Percent" & vbCrLf & _
-                "7 = Factor" & vbCrLf & _
-                "8 = Date" & vbCrLf & _
-                "9 = Year", _
-        title:="Format Selection", _
-        Type:=1)
-        
-    If formatChoice = False Then Exit Sub
-
-    Select Case CLng(formatChoice)
+    Select Case formatChoice
         Case 1
             formatString = "_(#,##0_);(#,##0);_(""-""_);_(@_)"
         Case 2
@@ -196,15 +135,12 @@ Public Sub FormatSelectedColumns(control As IRibbonControl)
             formatString = "mm/dd/yyyy;@"
         Case 9
             formatString = "0000"
-        Case Else
-            MsgBox "Invalid format selection.", vbExclamation
-            Exit Sub
     End Select
 
     ' -------------------------
     ' BUILD TARGET RANGE
     ' -------------------------
-    If modeChoice = 1 Then
+    If modeChoice = 2 Then
         ' ? Column Mode (USED ROWS ONLY — optimized)
         Set rngUsed = ws.UsedRange
         Set targetRange = Intersect(rngSel.EntireColumn, rngUsed)
@@ -218,6 +154,7 @@ Public Sub FormatSelectedColumns(control As IRibbonControl)
     ' -------------------------
     ' APPLY FORMAT
     ' -------------------------
+    If Not modUndo.Remember("Format Selected Column", targetRange, modUndo.UW_NUMFMT) Then Exit Sub
 
     On Error GoTo CleanUp
     AppStateManager.FastModeOn
@@ -228,6 +165,7 @@ CleanUp:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportError errNum, errTxt, "Format Selected Column"
 
 End Sub
@@ -323,6 +261,7 @@ Sub ColumnWidthsPaste(control As IRibbonControl)
     '----------------------------------------
     ' 5) Copy column widths WITHOUT clipboard
     '----------------------------------------
+    If Not modUndo.Remember("Copy Column Widths", dest, modUndo.UW_COLS) Then Exit Sub
     AppStateManager.FastModeOn
     
     ' Copy each column width from source to destination.
@@ -334,6 +273,7 @@ Sub ColumnWidthsPaste(control As IRibbonControl)
     Next i
     
     AppStateManager.FastModeOff
+    modUndo.Offer
     
     MsgBox "Column widths copied successfully (no clipboard used).", _
            vbInformation, "Copy Column Widths"
@@ -463,10 +403,11 @@ Sub ExactFormulaCopy(control As IRibbonControl)
     '-----------------------------------------------
     ' 6 & 7) Copy formulas literally, else clear cell
     '-----------------------------------------------
+    If Not modUndo.Remember("Exact Copy", dest, modUndo.UW_CONTENT) Then Exit Sub
     AppStateManager.FastModeOn
 
     ' Note:
-    ' - We assign .Formula cell-by-cell to preserve the literal A1-style text.
+    ' - We assign the formula cell-by-cell to preserve the literal A1-style text.
     ' - We do NOT use .Copy or clipboard.
     ' - If a source cell has no formula, destination cell is cleared.
     For r = 1 To src.rows.count
@@ -475,10 +416,14 @@ Sub ExactFormulaCopy(control As IRibbonControl)
             Set srcCell = src.Cells(r, c)
             Set destCell = dest.Cells(r, c)
 
-            If srcCell.HasFormula Then
-                ' Copy formula string exactly as returned by .Formula.
-                ' This keeps the literal text (e.g. "=A1" stays "=A1").
-                destCell.formula = srcCell.formula
+            If IsWholeArrayIn(src, srcCell) Then
+                ' An old-style {array} formula: copied once, as one array, at its first cell.
+                If srcCell.Address = srcCell.CurrentArray.Cells(1, 1).Address Then
+                    destCell.Resize(srcCell.CurrentArray.rows.count, srcCell.CurrentArray.Columns.count).FormulaArray = srcCell.FormulaArray
+                End If
+            ElseIf srcCell.HasFormula And Not IsSpilledCell(srcCell) Then
+                ' Copy the formula text exactly as it is written (e.g. "=A1" stays "=A1").
+                WriteFormulas destCell, CellFormulas(srcCell)
             Else
                 ' Source is not a formula -> clear destination per requirement.
                 destCell.ClearContents
@@ -488,6 +433,7 @@ Sub ExactFormulaCopy(control As IRibbonControl)
     Next r
 
     AppStateManager.FastModeOff
+    modUndo.Offer
 
     MsgBox "Formulas copied successfully (no clipboard used)." & vbCrLf & _
            "Non-formula source cells cleared in destination.", _
@@ -512,61 +458,48 @@ CleanFail:
 
 End Sub
 
+Private Function IsWholeArrayIn(ByVal rg As Range, ByVal c As Range) As Boolean
+    If Not c.HasArray Then Exit Function
+    IsWholeArrayIn = (Intersect(rg, c.CurrentArray).CountLarge = c.CurrentArray.CountLarge)
+End Function
+
 
 Public Sub ChangeSumToSubTotal(control As IRibbonControl)
-    ' Convert leading =SUM(...) formulas in the selection to =SUBTOTAL(9,...).
-    ' Selection scope. Only touches cells whose formula begins exactly with "=SUM(".
-    On Error GoTo CleanExit
+'Converts formulas in the selection that begin with =SUM( to =SUBTOTAL(9, ...
 
-    If TypeName(Selection) <> "Range" Then Exit Sub
+    Const TITLE_TXT As String = "Change SUM to SUBTOTAL"
 
-    ' Confirm BEFORE touching app state, while the screen is still live.
-    Dim answer As String
-    answer = Application.InputBox( _
-        "Confirm that you would like to change" & vbLf & _
-        "all highlighted formulas from SUM to SUBTOTAL (Y/N).", _
-        "Enter Y/N:", "Y")
-    If UCase$(Trim$(answer)) <> "Y" Then Exit Sub
-
-    ' Narrow to just the formula cells in the selection: skips blanks/constants and
-    ' makes whole-column selections cheap. SpecialCells raises 1004 if none exist.
-    Dim formulaCells As Range
-    On Error Resume Next
-    Set formulaCells = Selection.SpecialCells(xlCellTypeFormulas)
-    On Error GoTo CleanExit
-    If formulaCells Is Nothing Then Exit Sub        ' no formulas in selection
-
-    ' --- capture prior app state, then enter fast mode ---
+    Dim rg As Range, c As Range, formulaCells As Range
+    Dim f As String, n As Long
     Dim errNum As Long
     Dim errTxt As String
 
-    AppStateManager.FastModeOn
+    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
+    If Not ConfirmProceed("Change every selected formula that starts with SUM to SUBTOTAL?", TITLE_TXT) Then Exit Sub
 
-    Dim area As Range, f As Variant
-    Dim r As Long, c As Long
-    For Each area In formulaCells.Areas             ' handles multi-area selections
-        f = area.formula                             ' ONE read per area
-        If Not IsArray(f) Then                        ' single-cell area -> scalar
-            If UCase$(Left$(CStr(f), 5)) = "=SUM(" Then _
-                area.formula = "=SUBTOTAL(9," & Mid$(CStr(f), 6)
-        Else
-            For r = 1 To UBound(f, 1)
-                For c = 1 To UBound(f, 2)
-                    If UCase$(Left$(CStr(f(r, c)), 5)) = "=SUM(" Then _
-                        f(r, c) = "=SUBTOTAL(9," & Mid$(CStr(f(r, c)), 6)
-                Next c
-            Next r
-            area.formula = f                          ' ONE write-back per area
-        End If
-    Next area
+    Set formulaCells = CellsOfType(rg, xlCellTypeFormulas)
+    If Not formulaCells Is Nothing Then
+        If Not modUndo.Remember(TITLE_TXT, formulaCells, modUndo.UW_CONTENT) Then Exit Sub
+        On Error GoTo CleanExit
+        AppStateManager.FastModeOn
+        For Each c In formulaCells.Cells
+            f = CStr(CellFormulas(c))
+            If UCase$(Left$(f, 5)) = "=SUM(" Then
+                If CanRewrite(c) Then
+                    WriteFormulas c, "=SUBTOTAL(9," & Mid$(f, 6)
+                    n = n + 1
+                End If
+            End If
+        Next c
+    End If
 
 CleanExit:
-    ' FastModeOff is a no-op when FastModeOn never ran, so the early Exit Sub
-    ' paths above cost nothing here.
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Change SUM to SUBTOTAL"
+    modUndo.Offer
+    ReportError errNum, errTxt, TITLE_TXT
+    If errNum = 0 And n = 0 Then MsgBox "No selected formula starts with SUM.", vbInformation, TITLE_TXT
 End Sub
 
 
@@ -594,6 +527,8 @@ Sub InsertCompanyName(control As IRibbonControl)
     Dim current As String
     current = CStr(ActiveCell.value)
 
+    If Not modUndo.Remember("Insert Company Name", ActiveCell, modUndo.UW_CONTENT, True) Then Exit Sub
+
     ' Find the current value and advance one, wrapping at the end.
     Dim i As Long
     For i = LBound(options) To UBound(options)
@@ -603,33 +538,32 @@ Sub InsertCompanyName(control As IRibbonControl)
             Else
                 ActiveCell.value = options(i + 1)
             End If
+            modUndo.Offer
             Exit Sub
         End If
     Next i
 
     ' Cell is blank or holds something not in the list -> start at the top.
     ActiveCell.value = options(LBound(options))
+    modUndo.Offer
 
 End Sub
 
 
 Sub FormatLightUnderlinetoSelectedRange(control As IRibbonControl)
-'Format all cells in the selected range
+'A light dashed line under every cell of the selection.
 
-Dim intArea As Long
-Dim rngCell As Range
- 
-    For intArea = 1 To Selection.Areas.count
-        For Each rngCell In Selection.Areas(intArea).Cells
-            With rngCell.Borders(xlEdgeBottom)
-                .LineStyle = xlDash
-                .ColorIndex = 0
-                .TintAndShade = 0
-                .weight = xlThin
-            End With
-        Next
-    Next
+    Const TITLE_TXT As String = "Light Underline"
+    Dim rg As Range
 
+    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
+    If Not modUndo.Remember(TITLE_TXT, rg, modUndo.UW_BORDER) Then Exit Sub
+    With rg.Borders(xlBottom)                         ' xlBottom is the lower side of every cell
+        .LineStyle = xlDash
+        .ColorIndex = xlColorIndexAutomatic
+        .weight = xlThin
+    End With
+    modUndo.Offer
 End Sub
 
 
@@ -640,11 +574,18 @@ Sub UnmergeSelectedSheets(control As IRibbonControl)
 
     Dim sh As Object
     Dim startCell As Range
+    Dim why As String
     Dim errNum As Long
     Dim errTxt As String
 
     If ActiveWindow Is Nothing Then Exit Sub
     If TypeName(Application.Selection) = "Range" Then Set startCell = ActiveCell
+
+    modUndo.StartUndo TITLE_TXT
+    For Each sh In ActiveWindow.SelectedSheets
+        If TypeOf sh Is Worksheet And Len(why) = 0 Then why = modUndo.AddToUndo(sh.UsedRange, modUndo.UW_MERGE)
+    Next sh
+    If Len(why) > 0 Then If Not modUndo.ConfirmWithoutUndo(TITLE_TXT, why) Then Exit Sub
 
     On Error GoTo CleanUp
     AppStateManager.FastModeOn
@@ -658,6 +599,7 @@ CleanUp:
     errTxt = Err.description
     If Not startCell Is Nothing Then Application.GoTo startCell
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportError errNum, errTxt, TITLE_TXT
 End Sub
 
@@ -668,10 +610,17 @@ Sub UnmergeAllSheets(control As IRibbonControl)
     Const TITLE_TXT As String = "Unmerge All Sheets"
 
     Dim ws As Worksheet
+    Dim why As String
     Dim errNum As Long
     Dim errTxt As String
 
     If ActiveWorkbook Is Nothing Then Exit Sub
+
+    modUndo.StartUndo TITLE_TXT
+    For Each ws In ActiveWorkbook.Worksheets
+        If Len(why) = 0 Then why = modUndo.AddToUndo(ws.UsedRange, modUndo.UW_MERGE)
+    Next ws
+    If Len(why) > 0 Then If Not modUndo.ConfirmWithoutUndo(TITLE_TXT, why) Then Exit Sub
 
     On Error GoTo CleanUp
     AppStateManager.FastModeOn
@@ -684,6 +633,7 @@ CleanUp:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportError errNum, errTxt, TITLE_TXT
 End Sub
 
@@ -709,6 +659,7 @@ Sub UnmergedCellsToCenterAcross(control As IRibbonControl)
     Set ws = ActiveSheet
     Set rng = ws.UsedRange
     Set processed = CreateObject("Scripting.Dictionary")
+    If Not modUndo.Remember(TITLE_TXT, rng, modUndo.UW_MERGE Or modUndo.UW_ALIGN) Then Exit Sub
 
     On Error GoTo CleanUp
     AppStateManager.FastModeOn
@@ -736,6 +687,7 @@ CleanUp:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportError errNum, errTxt, TITLE_TXT
 End Sub
 
@@ -744,19 +696,12 @@ Sub Wrap_with_Round(control As IRibbonControl)
 'Wraps every selected formula in ROUND(..., n).
     Const TITLE_TXT As String = "Wrap with Round"
 
-    Dim v As Variant
+    Dim places As Double
 
-    ' Type:=1 makes Excel police the input as a number for us. Cancel returns
-    ' Boolean False -- the old version concatenated that straight into the
-    ' formula and produced =ROUND(...,False).
-    v = Application.InputBox( _
-            prompt:="Enter the number of decimal places" & vbCrLf & _
-                    "to use in the ROUND formula:", _
-            title:=TITLE_TXT, Default:="0", Type:=1)
+    If Not modPrompts.AskNumber(TITLE_TXT, "Decimal places for ROUND:", "0", places, _
+                                "A negative number rounds to tens, hundreds and so on.", True) Then Exit Sub
 
-    If VarType(v) = vbBoolean Then Exit Sub
-
-    WrapSelectionFormulas TITLE_TXT, "=ROUND(", "," & CStr(CLng(v)) & ")", "=ROUND"
+    WrapSelectionFormulas TITLE_TXT, "=ROUND(", "," & CStr(CLng(places)) & ")", "=ROUND"
 End Sub
 
 
@@ -764,18 +709,13 @@ Sub Wrap_with_Error(control As IRibbonControl)
 'Wraps every selected formula in IFERROR(..., value).
     Const TITLE_TXT As String = "Wrap with IFERROR"
 
-    Dim v As Variant
+    Dim v As String
 
-    v = Application.InputBox( _
-            prompt:="Enter the value to return" & vbCrLf & _
-                    "if an error condition is found:" & vbCrLf & vbCrLf & _
-                    "(text needs its own quotes, e.g. ""n/a"" )", _
-            title:=TITLE_TXT, Default:="0")
+    If Not modPrompts.AskText(TITLE_TXT, "Show this instead of an error:", "0", v, _
+                              "Text needs its own quotes, for example ""n/a"".") Then Exit Sub
+    If Len(Trim$(v)) = 0 Then Exit Sub
 
-    If VarType(v) = vbBoolean Then Exit Sub
-    If Len(Trim$(CStr(v))) = 0 Then Exit Sub
-
-    WrapSelectionFormulas TITLE_TXT, "=IFERROR(", "," & CStr(v) & ")", "=IFERROR"
+    WrapSelectionFormulas TITLE_TXT, "=IFERROR(", "," & v & ")", "=IFERROR"
 End Sub
 
 
@@ -823,45 +763,26 @@ End Sub
 
 
 Sub InsertSymbol(control As IRibbonControl)
+    Const TITLE_TXT As String = "Insert Symbol"
     Dim tempItem As String
     Dim cel As Range
     Dim celLen As Long
     Dim symbColorIndex As Long
     Dim symbFontSize As Long
     Dim selectedRange As Range
-    Dim choice As Variant
+    Dim choice As Long
     Dim symbolName As String
     
-    ' Prompt user to choose symbol
-    choice = Application.InputBox( _
-        prompt:="Choose a symbol to insert (1 to 6):" & vbCrLf & _
-                "  1 - Checkmark" & vbCrLf & _
-                "  2 - Cross" & vbCrLf & _
-                "  3 - Lambda" & vbCrLf & _
-                "  4 - Warning" & vbCrLf & _
-                "  5 - Delta" & vbCrLf & _
-                "  6 - Sigma (Total)", _
-        title:="Insert Symbol", _
-        Type:=1)    ' Type 1 = number only
+    Dim errNum As Long
+    Dim errTxt As String
 
-    ' Handle Cancel or invalid input
-    If choice = False Then Exit Sub          ' User pressed Cancel
-    If choice < 1 Or choice > 6 Then
-        MsgBox "Please enter a number from 1 to 6.", vbExclamation, "Invalid Choice"
-        Exit Sub
-    End If
-    
-    ' Map numeric choice to the existing symbol names
-    Select Case choice
-        Case 1: symbolName = "Checkmark"
-        Case 2: symbolName = "Cross"
-        Case 3: symbolName = "Lambda"
-        Case 4: symbolName = "Warning"
-        Case 5: symbolName = "Delta"
-        Case 6: symbolName = "Sigma"
-    End Select
-    
-    Set selectedRange = Application.Selection
+    If Not GetSelectionRange(selectedRange, False, TITLE_TXT) Then Exit Sub
+    choice = 1
+    If Not modPrompts.AskChoice(TITLE_TXT, "Add this symbol to the end of each selected cell:", _
+            Array(ChrW(10004) & "   Checkmark", ChrW(10006) & "   Cross", ChrW(955) & "   Lambda", _
+                  ChrW(9888) & "   Warning", ChrW(8710) & "   Delta", ChrW(8721) & "   Sigma (total)"), choice) Then Exit Sub
+    symbolName = Array("Checkmark", "Cross", "Lambda", "Warning", "Delta", "Sigma")(choice - 1)
+    If Not modUndo.Remember(TITLE_TXT, selectedRange, modUndo.UW_CONTENT Or modUndo.UW_FONT Or modUndo.UW_ROWS) Then Exit Sub
     
     Select Case symbolName
         Case "Checkmark"
@@ -893,7 +814,10 @@ Sub InsertSymbol(control As IRibbonControl)
     ' --------- LOOP PRESERVES EXISTING FORMATTING ---------
     Dim startPos As Long
     
+    On Error GoTo CleanExit
+    AppStateManager.FastModeOn
     For Each cel In selectedRange.Cells
+        If Not cel.HasFormula Then                    ' a symbol cannot be typed into a formula's result
         With cel
             ' Length of current text (unformatted text only)
             celLen = Len(.text)   ' or .Value2; .Text matches what's displayed
@@ -908,79 +832,74 @@ Sub InsertSymbol(control As IRibbonControl)
             .Characters(Start:=startPos, Length:=1).Font.ColorIndex = symbColorIndex
             .Characters(Start:=startPos, Length:=1).Font.size = symbFontSize
         End With
+        End If
     Next cel
+
+CleanExit:
+    errNum = Err.Number
+    errTxt = Err.description
+    AppStateManager.FastModeOff
+    modUndo.Offer
+    ReportError errNum, errTxt, TITLE_TXT
 End Sub
+
+
+' Shared by Formulas to Absolute Refs (the F4 effect) and Formulas to Relative Refs.
+'
+' ConvertFormula's 4th argument for absolute is True, exactly as it always was. True is not one of
+' the XlReferenceType constants, but it is what this command has always passed and been tested with.
+Private Sub ConvertReferences(ByVal title As String, ByVal toWhat As Variant)
+    Dim rg As Range, formulaCells As Range, cell As Range
+    Dim was As String, f As Variant
+    Dim errNum As Long
+    Dim errTxt As String
+
+    If Not GetSelectionRange(rg, False, title) Then Exit Sub
+    Set formulaCells = CellsOfType(rg, xlCellTypeFormulas)
+    If formulaCells Is Nothing Then
+        MsgBox "There are no formulas in the selection.", vbInformation, title
+        Exit Sub
+    End If
+    If Not modUndo.Remember(title, formulaCells, modUndo.UW_CONTENT) Then Exit Sub
+
+    On Error GoTo CleanExit
+    AppStateManager.FastModeOn
+    For Each cell In formulaCells.Cells
+        If CanRewrite(cell) Then
+            ' A formula ConvertFormula cannot handle skips that cell rather than abandoning the run.
+            was = CStr(CellFormulas(cell))
+            f = Empty
+            On Error Resume Next
+            f = Application.ConvertFormula(was, xlA1, xlA1, toWhat)
+            On Error GoTo CleanExit
+            If VarType(f) = vbString Then
+                ' @ and # decide how a dynamic array behaves; never write a formula that lost or gained one.
+                If CountOfChar(f, "@") = CountOfChar(was, "@") And CountOfChar(f, "#") = CountOfChar(was, "#") Then
+                    If f <> was Then WriteFormulas cell, f
+                End If
+            End If
+        End If
+    Next cell
+
+CleanExit:
+    errNum = Err.Number
+    errTxt = Err.description
+    AppStateManager.FastModeOff
+    modUndo.Offer
+    ReportError errNum, errTxt, title
+End Sub
+
+Private Function CountOfChar(ByVal s As String, ByVal ch As String) As Long
+    CountOfChar = Len(s) - Len(Replace(s, ch, ""))
+End Function
 
 
 Sub Change_Formula_Absolute(control As IRibbonControl)
-'Locks every reference in the selected formulas (the F4 effect).
-'
-'ConvertFormula's 4th argument is left as True, exactly as it was. True is not
-'one of the XlReferenceType constants, but it is what this macro has always
-'passed and what it has always been tested against -- changing it to
-'xlAbsolute is a separate decision, not part of a state-handling refactor.
-
-    Const TITLE_TXT As String = "Formulas to Absolute Refs"
-
-    Dim rg As Range
-    Dim cell As Range
-    Dim errNum As Long
-    Dim errTxt As String
-
-    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    For Each cell In rg.Cells
-        If cell.HasFormula Then
-            ' A formula ConvertFormula cannot handle skips that cell rather than
-            ' abandoning the run. That is what the old blanket On Error Resume
-            ' Next around the whole procedure was really for -- but it also hid
-            ' every other failure, including the ones worth seeing.
-            On Error Resume Next
-            cell.formula = Application.ConvertFormula(cell.formula, xlA1, xlA1, True)
-            Err.Clear
-            On Error GoTo CleanUp
-        End If
-    Next cell
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, TITLE_TXT
+    ConvertReferences "Formulas to Absolute Refs", True
 End Sub
 
 Sub Change_Formula_Relative(control As IRibbonControl)
-'Removes every locked reference from the selected formulas.
-
-    Const TITLE_TXT As String = "Formulas to Relative Refs"
-
-    Dim rg As Range
-    Dim cell As Range
-    Dim errNum As Long
-    Dim errTxt As String
-
-    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    For Each cell In rg.Cells
-        If cell.HasFormula Then
-            On Error Resume Next
-            cell.formula = Application.ConvertFormula(cell.formula, xlA1, xlA1, xlRelative)
-            Err.Clear
-            On Error GoTo CleanUp
-        End If
-    Next cell
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, TITLE_TXT
+    ConvertReferences "Formulas to Relative Refs", xlRelative
 End Sub
 
 
@@ -1242,15 +1161,12 @@ Sub replaceBlankWithZero(control As IRibbonControl)
 
     If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
 
+    Set blanks = CellsOfType(rg, xlCellTypeBlanks)
+    Set textCells = CellsOfType(rg, xlCellTypeConstants, xlTextValues)
+    If Not modUndo.Remember(TITLE_TXT, rg, modUndo.UW_CONTENT) Then Exit Sub
+
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
-
-    On Error Resume Next
-    Set blanks = rg.SpecialCells(xlCellTypeBlanks)
-    Err.Clear
-    Set textCells = rg.SpecialCells(xlCellTypeConstants, xlTextValues)
-    Err.Clear
-    On Error GoTo CleanExit
 
     If Not blanks Is Nothing Then
         blanks.value = 0
@@ -1271,6 +1187,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not finish." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, TITLE_TXT
@@ -1295,8 +1212,10 @@ Sub removeChar(control As IRibbonControl)
 
     If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
 
-    rc = InputBox("Character(s) to remove from the selected cells:", TITLE_TXT)
-    If Len(rc) = 0 Then Exit Sub          ' Cancel, or nothing typed
+    If Not modPrompts.AskText(TITLE_TXT, "Remove this from the selected cells:", "", rc, _
+                              "One or more characters. Formulas that contain it change too.") Then Exit Sub
+    If Len(rc) = 0 Then Exit Sub          ' nothing typed
+    If Not modUndo.Remember(TITLE_TXT, rg, modUndo.UW_CONTENT) Then Exit Sub
 
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
@@ -1308,6 +1227,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not finish." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, TITLE_TXT
@@ -1316,77 +1236,17 @@ End Sub
 
 
 Sub RemoveSpaces(control As IRibbonControl)
-'Trims the text cells in the selection.
-'
-'The button says "Trim Spaces", so it now trims the way a spreadsheet person
-'means it: leading and trailing spaces removed AND runs of spaces inside the
-'text collapsed to one. The old code called VBA's Trim(), which only does the
-'ends -- "Acme    Corp" came back unchanged.
-'
-'The old confirmation was a case-sensitive Y/N input box: typing a lower case
-'y silently did nothing at all.
-
+'Trims the text cells in the selection: leading and trailing spaces removed AND runs of spaces
+'inside the text collapsed to one.
     Const TITLE_TXT As String = "Trim Spaces"
-
-    Dim rg As Range
-    Dim textCells As Range
-    Dim area As Range
-    Dim arr As Variant
-    Dim r As Long, c As Long
     Dim n As Long
-    Dim before As String
-    Dim after As String
-    Dim errNum As Long
-    Dim errTxt As String
-
-    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
 
     If Not ConfirmProceed( _
         "Remove excess spaces from the text cells in the selection?" & vbCrLf & vbCrLf & _
         "Leading and trailing spaces are removed, and runs of spaces inside the " & _
         "text are reduced to a single space.", TITLE_TXT) Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    ' Text constants only: numbers, dates and formulas are left alone.
-    On Error Resume Next
-    Set textCells = rg.SpecialCells(xlCellTypeConstants, xlTextValues)
-    Err.Clear
-    On Error GoTo CleanUp
-
-    If Not textCells Is Nothing Then
-        For Each area In textCells.Areas
-            arr = area.Value2
-
-            If IsArray(arr) Then
-                For r = 1 To UBound(arr, 1)
-                    For c = 1 To UBound(arr, 2)
-                        before = CStr(arr(r, c))
-                        after = CleanSpaces(before)
-                        If after <> before Then n = n + 1
-                        arr(r, c) = after
-                    Next c
-                Next r
-                area.Value2 = arr
-            Else
-                before = CStr(arr)
-                after = CleanSpaces(before)
-                If after <> before Then n = n + 1
-                area.Value2 = after
-            End If
-        Next area
-    End If
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    If errNum <> 0 Then
-        ReportError errNum, errTxt, TITLE_TXT
-    Else
-        MsgBox Format$(n, "#,##0") & " cell(s) changed.", vbInformation, TITLE_TXT
-    End If
+    n = ChangeText(TITLE_TXT, "trim")
+    If n >= 0 Then MsgBox Format$(n, "#,##0") & " cell(s) changed.", vbInformation, TITLE_TXT
 End Sub
 
 
@@ -1488,407 +1348,207 @@ End Sub
 
 
 Public Sub FillBlankCellsWithValue(control As IRibbonControl)
+    Const TITLE_TXT As String = "Fill Blanks with Value"
+    Dim rg As Range, blankCells As Range
+    Dim v As String, n As Double
     Dim errNum As Long
     Dim errTxt As String
 
-    Dim rngSel As Range
-    Dim blankCells As Range
-    Dim inputValue As Variant
-    
-    ' Validate selection
-    If Not TypeOf Application.Selection Is Range Then
-        MsgBox "No valid range is selected.", vbCritical, "Error"
+    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
+    If Not modPrompts.AskText(TITLE_TXT, "Put this in the blank cells of the selection:", "", v, _
+                              "Filled in as if you had typed it: 0 is a number, =A1 is a formula.") Then Exit Sub
+    If Len(v) = 0 Then Exit Sub
+
+    Set blankCells = CellsOfType(rg, xlCellTypeBlanks)
+    ' Excel finds no blanks at all beyond the used part of the sheet; then every cell is blank.
+    If blankCells Is Nothing Then If IsBlankRange(rg) Then Set blankCells = rg
+    If blankCells Is Nothing Then
+        MsgBox "There are no blank cells in the selection.", vbInformation, TITLE_TXT
         Exit Sub
     End If
-    
-    Set rngSel = Application.Selection
-
-    ' Prompt user
-    inputValue = Application.InputBox( _
-        prompt:="Enter value to insert into blank cells:", _
-        title:="Fill Blanks", _
-        Type:=2)
-
-    ' Cancel returns Boolean False. Testing the value itself meant a typed
-    ' zero compared equal to False and was treated as a cancel.
-    If VarType(inputValue) = vbBoolean Then Exit Sub
-
-    ' Try to get blanks
-    On Error Resume Next
-    Set blankCells = rngSel.SpecialCells(xlCellTypeBlanks)
-    On Error GoTo 0
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    If Not blankCells Is Nothing Then
-        ' Case 1: Real blanks inside UsedRange
-        blankCells.value = inputValue
-    Else
-        ' Case 2: Entire selection is empty (outside UsedRange)
-        rngSel.value = inputValue
+    If blankCells.CountLarge > modUndo.UNDO_MAX_CELLS Then
+        If Not modUndo.ConfirmWithoutUndo(TITLE_TXT, "it would fill " & Format$(blankCells.CountLarge, "#,##0") & " cells") Then Exit Sub
+    ElseIf Not modUndo.Remember(TITLE_TXT, blankCells, modUndo.UW_CONTENT) Then
+        Exit Sub
     End If
 
-CleanUp:
+    On Error GoTo CleanExit
+    AppStateManager.FastModeOn
+    blankCells.value = v
+    n = blankCells.CountLarge
+
+CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Fill Blanks with Value"
-
-    MsgBox "Blank cells updated.", vbInformation
-
+    modUndo.Offer
+    If errNum <> 0 Then
+        ReportError errNum, errTxt, TITLE_TXT
+    Else
+        MsgBox Format$(n, "#,##0") & " blank cell(s) filled.", vbInformation, TITLE_TXT
+    End If
 End Sub
 
 Public Sub AddPrefix(control As IRibbonControl)
-    Dim errNum As Long
-    Dim errTxt As String
-    Dim rng As Range
-    Dim textCells As Range
-    Dim area As Range
-    Dim arr As Variant
-    Dim r As Long, c As Long
-    Dim prefixValue As Variant
-    
-    ' Validate selection
-    If Not TypeOf Application.Selection Is Range Then Exit Sub
-    Set rng = Application.Selection
+    Const TITLE_TXT As String = "Add Prefix"
+    Dim s As String
 
-    ' Prompt user
-    prefixValue = Application.InputBox( _
-        prompt:="Enter prefix:", _
-        title:="Prefix", _
-        Type:=2)
-        
-    ' Cancel returns Boolean False; a typed zero must not count as one.
-    If VarType(prefixValue) = vbBoolean Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    On Error Resume Next
-    ' ? TEXT VALUES ONLY (this excludes numbers entirely)
-    Set textCells = rng.SpecialCells(xlCellTypeConstants, xlTextValues)
-    On Error GoTo 0
-
-    If Not textCells Is Nothing Then
-        For Each area In textCells.Areas
-            arr = area.Value2
-
-            If IsArray(arr) Then
-                For r = 1 To UBound(arr, 1)
-                    For c = 1 To UBound(arr, 2)
-                        If Len(arr(r, c)) > 0 Then
-                            arr(r, c) = prefixValue & arr(r, c)
-                        End If
-                    Next c
-                Next r
-                area.Value2 = arr
-            Else
-                If Len(arr) > 0 Then
-                    area.Value2 = prefixValue & arr
-                End If
-            End If
-        Next area
-    End If
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Add Prefix"
+    If Not modPrompts.AskText(TITLE_TXT, "Add this to the start of each text cell:", "", s, "Numbers and formulas are left alone.") Then Exit Sub
+    If Len(s) > 0 Then ChangeText TITLE_TXT, "addprefix", s
 End Sub
 
 
 Public Sub AddSuffix(control As IRibbonControl)
-    Dim errNum As Long
-    Dim errTxt As String
-    Dim rng As Range
-    Dim textCells As Range
-    Dim area As Range
-    Dim arr As Variant
-    Dim r As Long, c As Long
-    Dim suffixValue As Variant
-    
-    ' Validate selection
-    If Not TypeOf Application.Selection Is Range Then Exit Sub
-    Set rng = Application.Selection
+    Const TITLE_TXT As String = "Add Suffix"
+    Dim s As String
 
-    ' Prompt user
-    suffixValue = Application.InputBox( _
-        prompt:="Enter Suffix:", _
-        title:="Suffix", _
-        Type:=2)
-        
-    ' Cancel returns Boolean False; a typed zero must not count as one.
-    If VarType(suffixValue) = vbBoolean Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    On Error Resume Next
-    ' ? TEXT CONSTANTS ONLY (skips numbers and formulas)
-    Set textCells = rng.SpecialCells(xlCellTypeConstants, xlTextValues)
-    On Error GoTo 0
-
-    If Not textCells Is Nothing Then
-        For Each area In textCells.Areas
-            arr = area.Value2
-
-            If IsArray(arr) Then
-                For r = 1 To UBound(arr, 1)
-                    For c = 1 To UBound(arr, 2)
-                        If Len(arr(r, c)) > 0 Then
-                            arr(r, c) = arr(r, c) & suffixValue
-                        End If
-                    Next c
-                Next r
-                area.Value2 = arr
-            Else
-                If Len(arr) > 0 Then
-                    area.Value2 = arr & suffixValue
-                End If
-            End If
-        Next area
-    End If
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Add Suffix"
+    If Not modPrompts.AskText(TITLE_TXT, "Add this to the end of each text cell:", "", s, "Numbers and formulas are left alone.") Then Exit Sub
+    If Len(s) > 0 Then ChangeText TITLE_TXT, "addsuffix", s
 End Sub
 
 
 Public Sub RemovePrefix(control As IRibbonControl)
-    Dim errNum As Long
-    Dim errTxt As String
-    Dim rng As Range
-    Dim textCells As Range
-    Dim area As Range
-    Dim arr As Variant
-    Dim r As Long, c As Long
-    Dim prefixValue As Variant
-    Dim prefixLen As Long
-    
-    ' Validate selection
-    If Not TypeOf Application.Selection Is Range Then Exit Sub
-    Set rng = Application.Selection
+    Const TITLE_TXT As String = "Remove Prefix"
+    Dim s As String
 
-    ' Prompt user
-    prefixValue = Application.InputBox( _
-        prompt:="Enter prefix to remove:", _
-        title:="Remove Prefix", _
-        Type:=2)
-        
-    ' Cancel returns Boolean False; a typed zero must not count as one.
-    If VarType(prefixValue) = vbBoolean Then Exit Sub
-    prefixLen = Len(prefixValue)
-
-    If prefixLen = 0 Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    On Error Resume Next
-    ' ? Text constants only
-    Set textCells = rng.SpecialCells(xlCellTypeConstants, xlTextValues)
-    On Error GoTo 0
-
-    If Not textCells Is Nothing Then
-        For Each area In textCells.Areas
-            arr = area.Value2
-
-            If IsArray(arr) Then
-                For r = 1 To UBound(arr, 1)
-                    For c = 1 To UBound(arr, 2)
-                        If Len(arr(r, c)) >= prefixLen Then
-                            If Left$(arr(r, c), prefixLen) = prefixValue Then
-                                arr(r, c) = Mid$(arr(r, c), prefixLen + 1)
-                            End If
-                        End If
-                    Next c
-                Next r
-                area.Value2 = arr
-            Else
-                If Len(arr) >= prefixLen Then
-                    If Left$(arr, prefixLen) = prefixValue Then
-                        area.Value2 = Mid$(arr, prefixLen + 1)
-                    End If
-                End If
-            End If
-        Next area
-    End If
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Remove Prefix"
+    If Not modPrompts.AskText(TITLE_TXT, "Remove this from the start of each text cell:", "", s, "Numbers and formulas are left alone.") Then Exit Sub
+    If Len(s) > 0 Then ChangeText TITLE_TXT, "cutprefix", s
 End Sub
 
 Public Sub RemoveSuffix(control As IRibbonControl)
-    Dim errNum As Long
-    Dim errTxt As String
-    Dim rng As Range
-    Dim textCells As Range
-    Dim area As Range
-    Dim arr As Variant
-    Dim r As Long, c As Long
-    Dim suffixValue As Variant
-    Dim suffixLen As Long
-    
-    ' Validate selection
-    If Not TypeOf Application.Selection Is Range Then Exit Sub
-    Set rng = Application.Selection
+    Const TITLE_TXT As String = "Remove Suffix"
+    Dim s As String
 
-    ' Prompt user
-    suffixValue = Application.InputBox( _
-        prompt:="Enter suffix to remove:", _
-        title:="Remove Suffix", _
-        Type:=2)
-        
-    ' Cancel returns Boolean False; a typed zero must not count as one.
-    If VarType(suffixValue) = vbBoolean Then Exit Sub
-    suffixLen = Len(suffixValue)
-
-    If suffixLen = 0 Then Exit Sub
-
-    On Error GoTo CleanUp
-    AppStateManager.FastModeOn
-
-    On Error Resume Next
-    ' ? Text constants only
-    Set textCells = rng.SpecialCells(xlCellTypeConstants, xlTextValues)
-    On Error GoTo 0
-
-    If Not textCells Is Nothing Then
-        For Each area In textCells.Areas
-            arr = area.Value2
-
-            If IsArray(arr) Then
-                For r = 1 To UBound(arr, 1)
-                    For c = 1 To UBound(arr, 2)
-                        If Len(arr(r, c)) >= suffixLen Then
-                            If Right$(arr(r, c), suffixLen) = suffixValue Then
-                                arr(r, c) = Left$(arr(r, c), Len(arr(r, c)) - suffixLen)
-                            End If
-                        End If
-                    Next c
-                Next r
-                area.Value2 = arr
-            Else
-                If Len(arr) >= suffixLen Then
-                    If Right$(arr, suffixLen) = suffixValue Then
-                        area.Value2 = Left$(arr, Len(arr) - suffixLen)
-                    End If
-                End If
-            End If
-        Next area
-    End If
-
-CleanUp:
-    errNum = Err.Number
-    errTxt = Err.description
-    AppStateManager.FastModeOff
-    ReportError errNum, errTxt, "Remove Suffix"
+    If Not modPrompts.AskText(TITLE_TXT, "Remove this from the end of each text cell:", "", s, "Numbers and formulas are left alone.") Then Exit Sub
+    If Len(s) > 0 Then ChangeText TITLE_TXT, "cutsuffix", s
 End Sub
 
 
 Sub ConvertSentenceCase(control As IRibbonControl)
-    ConvertSentenceCase2
+    ChangeText "Sentence Case", "sentence"
 End Sub
 
 
-Sub ConvertSentenceCase2()
-Dim rng As Range
-    For Each rng In Selection
-    If WorksheetFunction.IsText(rng) Then
-    rng.value = UCase(Left(rng, 1)) & LCase(Right(rng, Len(rng) - 1))
-    End If
-    Next rng
-End Sub
+
 
 
 Sub ConvertProperCase(control As IRibbonControl)
-    ConvertProperCase2
+    ChangeText "Proper Case", "proper"
 End Sub
 
 
-Sub ConvertProperCase2()
-Dim rng As Range
-    For Each rng In Selection
-    If WorksheetFunction.IsText(rng) Then
-    rng.value = WorksheetFunction.Proper(rng.value)
-    End If
-    Next
-End Sub
+
 
 Sub ConvertLowerCase(control As IRibbonControl)
-    ConvertLowerCase2
+    ChangeText "Lower Case", "lower"
 End Sub
 
-Sub ConvertLowerCase2()
-Dim rng As Range
-    For Each rng In Selection
-    If Application.WorksheetFunction.IsText(rng) Then
-    rng.value = LCase(rng)
-    End If
-    Next
-End Sub
+
 
 Sub ConvertUpperCase(control As IRibbonControl)
-    ConvertUpperCase2
+    ChangeText "Upper Case", "upper"
 End Sub
 
-Sub ConvertUpperCase2()
-Dim rng As Range
-    For Each rng In Selection
-    If Application.WorksheetFunction.IsText(rng) Then
-    rng.value = UCase(rng)
-    End If
-    Next
-End Sub
+
 
 Sub ToggleCase(control As IRibbonControl)
+'Cycles the text in the selection: lower case > Sentence case > Proper Case > UPPER CASE.
+'The first cell decides where in the cycle the selection is.
 
-Dim cell As Range
-Dim FirstCellValue As String
-Dim FirstCellValue2 As String
-Dim FirstCellValue3 As String
-Dim TestValue As Long
+    Const TITLE_TXT As String = "Toggle Case"
+    Dim rg As Range, s As String, op As String
 
-Set cell = Selection
-FirstCellValue = cell.Cells(1, 1).value
-FirstCellValue2 = Left(FirstCellValue, 1)
-FirstCellValue3 = Right(FirstCellValue, Len(FirstCellValue) - 1)
+    If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
+    If VarType(rg.Cells(1, 1).Value2) = vbString Then s = rg.Cells(1, 1).Value2
 
-
-If FirstCellValue = LCase(FirstCellValue) Then
-    TestValue = 4
-ElseIf FirstCellValue = UCase(FirstCellValue) Then
-    TestValue = 3
-ElseIf (FirstCellValue2 = UCase(FirstCellValue2) And FirstCellValue3 = LCase(FirstCellValue3)) Then
-    TestValue = 1
-Else
-    TestValue = 2
-End If
-
-    With Selection
-    Select Case TestValue
-        Case 1
-            ConvertProperCase2
-        Case 2
-            ConvertUpperCase2
-        Case 3
-            ConvertLowerCase2
-        Case 4
-            ConvertSentenceCase2
-        Case Else
-            ConvertSentenceCase2
-    End Select
-    End With
-
+    If s = LCase$(s) Then
+        op = "sentence"
+    ElseIf s = UCase$(s) Then
+        op = "lower"
+    ElseIf Left$(s, 1) = UCase$(Left$(s, 1)) And Mid$(s, 2) = LCase$(Mid$(s, 2)) Then
+        op = "proper"
+    Else
+        op = "upper"
+    End If
+    ChangeText TITLE_TXT, op, , True
 End Sub
+
+
+' ----------------------------------------------------------------------------
+'  Shared engine for Trim Spaces, the prefix and suffix commands and the case commands.
+'
+'  Works on typed text only: numbers and formulas are left alone (before 2.47 the case commands
+'  replaced a formula that returns text with its result). Only cells whose text changes are
+'  written. Returns how many changed, or -1 when it did not run.
+'
+'  Writing text to a cell is like typing it, so "00123" would become the number 123. Case and
+'  added text never make a number, so those stay text whatever they look like. After trimming or
+'  cutting, a plain number may become one (" 250 " is 250), but account codes stay text.
+' ----------------------------------------------------------------------------
+Private Function ChangeText(ByVal title As String, ByVal op As String, Optional ByVal arg As String, _
+                            Optional ByVal isToggle As Boolean) As Long
+    Dim rg As Range, textCells As Range, area As Range, cell As Range
+    Dim v As Variant, was As String, s As String
+    Dim r As Long, c As Long, n As Long
+    Dim errNum As Long
+    Dim errTxt As String
+
+    ChangeText = -1
+    If Not GetSelectionRange(rg, False, title) Then Exit Function
+    Set textCells = CellsOfType(rg, xlCellTypeConstants, xlTextValues)
+    If textCells Is Nothing Then
+        MsgBox "There is no typed text in the selection.", vbInformation, title
+        Exit Function
+    End If
+    If Not modUndo.Remember(title, textCells, modUndo.UW_CONTENT, isToggle) Then Exit Function
+
+    On Error GoTo CleanExit
+    AppStateManager.FastModeOn
+    For Each area In textCells.Areas
+        v = CellGrid(area.Value2)
+        For r = 1 To UBound(v, 1)
+            For c = 1 To UBound(v, 2)
+                If VarType(v(r, c)) = vbString Then
+                    was = v(r, c)
+                    s = was
+                    Select Case op
+                        Case "trim": s = CleanSpaces(was)
+                        Case "upper": s = UCase$(was)
+                        Case "lower": s = LCase$(was)
+                        Case "proper": s = Application.WorksheetFunction.Proper(was)
+                        Case "sentence": s = UCase$(Left$(was, 1)) & LCase$(Mid$(was, 2))
+                        Case "addprefix": If Len(was) > 0 Then s = arg & was
+                        Case "addsuffix": If Len(was) > 0 Then s = was & arg
+                        Case "cutprefix": If Left$(was, Len(arg)) = arg Then s = Mid$(was, Len(arg) + 1)
+                        Case "cutsuffix": If Right$(was, Len(arg)) = arg Then s = Left$(was, Len(was) - Len(arg))
+                    End Select
+                    If StrComp(s, was, vbBinaryCompare) <> 0 Then
+                        Set cell = area.Cells(r, c)
+                        If cell.NumberFormat <> "@" Then
+                            Select Case op
+                                Case "trim", "cutprefix", "cutsuffix": s = KeepAsText(s)
+                                Case Else: If ReadsAsSomethingElse(s) Then s = "'" & s
+                            End Select
+                        End If
+                        cell.value = s
+                        n = n + 1
+                    End If
+                End If
+            Next c
+        Next r
+    Next area
+
+CleanExit:
+    errNum = Err.Number
+    errTxt = Err.description
+    AppStateManager.FastModeOff
+    modUndo.Offer
+    If errNum <> 0 Then
+        ReportError errNum, errTxt, title
+    Else
+        ChangeText = n
+    End If
+End Function
 
 
 Sub ShowStartupPath(control As IRibbonControl)
@@ -1947,14 +1607,17 @@ Sub RemoveFormulasfromSelection(control As IRibbonControl)
     Dim rg As Range
     Dim cellsDone As Long
     Dim areasFailed As Long
+    Dim why As String
     Dim errNum As Long
     Dim errTxt As String
 
     If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
 
+    modUndo.StartUndo TITLE_TXT
+    why = modUndo.AddToUndo(rg, modUndo.UW_CONTENT)
     If Not ConfirmDestructive( _
         "Replace every formula in the selected range with its current value?" & _
-        vbCrLf & vbCrLf & "This cannot be undone.", TITLE_TXT) Then Exit Sub
+        vbCrLf & vbCrLf & modUndo.UndoHint(why), TITLE_TXT) Then Exit Sub
 
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
@@ -1964,6 +1627,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportFormulaRemoval TITLE_TXT, cellsDone, areasFailed, vbNullString, errNum, errTxt
 End Sub
 
@@ -1975,6 +1639,7 @@ Sub RemoveFormulasfromWorksheet(control As IRibbonControl)
     Dim ws As Worksheet
     Dim cellsDone As Long
     Dim areasFailed As Long
+    Dim why As String
     Dim errNum As Long
     Dim errTxt As String
 
@@ -1992,9 +1657,11 @@ Sub RemoveFormulasfromWorksheet(control As IRibbonControl)
         Exit Sub
     End If
 
+    modUndo.StartUndo TITLE_TXT
+    why = modUndo.AddToUndo(ws.UsedRange, modUndo.UW_CONTENT)
     If Not ConfirmDestructive( _
         "Replace every formula on '" & ws.name & "' with its current value?" & _
-        vbCrLf & vbCrLf & "This cannot be undone.", TITLE_TXT) Then Exit Sub
+        vbCrLf & vbCrLf & modUndo.UndoHint(why), TITLE_TXT) Then Exit Sub
 
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
@@ -2004,6 +1671,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportFormulaRemoval TITLE_TXT, cellsDone, areasFailed, vbNullString, errNum, errTxt
 End Sub
 
@@ -2016,16 +1684,21 @@ Sub RemoveFormulasfromWorkbook(control As IRibbonControl)
     Dim cellsDone As Long
     Dim areasFailed As Long
     Dim skipped As String
+    Dim why As String
     Dim errNum As Long
     Dim errTxt As String
 
     If ActiveWorkbook Is Nothing Then Exit Sub
     Set wb = ActiveWorkbook
 
+    modUndo.StartUndo TITLE_TXT
+    For Each ws In wb.Worksheets
+        If Not ws.ProtectContents And Len(why) = 0 Then why = modUndo.AddToUndo(ws.UsedRange, modUndo.UW_CONTENT)
+    Next ws
     If Not ConfirmDestructive( _
         "Replace every formula in '" & wb.name & "' with its current value?" & _
         vbCrLf & vbCrLf & _
-        "Every worksheet in the workbook is affected. This cannot be undone.", _
+        "Every worksheet in the workbook is affected. " & modUndo.UndoHint(why), _
         TITLE_TXT) Then Exit Sub
 
     On Error GoTo CleanExit
@@ -2043,6 +1716,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportFormulaRemoval TITLE_TXT, cellsDone, areasFailed, skipped, errNum, errTxt
 End Sub
 
@@ -2065,7 +1739,9 @@ Sub SetRowHeights(control As IRibbonControl)
         Exit Sub
     End If
 
+    If Not modUndo.Remember("Set Row Heights", Selection, modUndo.UW_ROWS) Then Exit Sub
     ApplyRowHeight Selection, DEFAULT_ROW_HEIGHT
+    modUndo.Offer
 
 End Sub
 
@@ -2076,7 +1752,9 @@ Sub SetColumnWidths(control As IRibbonControl)
         Exit Sub
     End If
 
+    If Not modUndo.Remember("Set Column Widths", Selection, modUndo.UW_COLS) Then Exit Sub
     ApplyColumnWidth Selection, DEFAULT_COLUMN_WIDTH
+    modUndo.Offer
 
 End Sub
 
@@ -2087,7 +1765,9 @@ Sub SetRowHeightsWorksheet(control As IRibbonControl)
 
     If ws.UsedRange Is Nothing Then Exit Sub
 
+    If Not modUndo.Remember("Set Row Heights", ws.UsedRange, modUndo.UW_ROWS) Then Exit Sub
     ApplyRowHeight ws.UsedRange, DEFAULT_ROW_HEIGHT
+    modUndo.Offer
 
 End Sub
 
@@ -2099,7 +1779,9 @@ Sub SetColumnWidthsWorksheet(control As IRibbonControl)
 
     If ws.UsedRange Is Nothing Then Exit Sub
 
+    If Not modUndo.Remember("Set Column Widths", ws.UsedRange, modUndo.UW_COLS) Then Exit Sub
     ApplyColumnWidth ws.UsedRange, DEFAULT_COLUMN_WIDTH
+    modUndo.Offer
 
 End Sub
 
@@ -2122,9 +1804,12 @@ Sub ListFormulaToLeft(control As IRibbonControl)
         Exit Sub
     End If
 
+    If Not modUndo.Remember(TITLE_TXT, c, modUndo.UW_CONTENT) Then Exit Sub
     On Error GoTo ErrHandler
 
-    If Not WriteFormulaListing(c) Then
+    If WriteFormulaListing(c) Then
+        modUndo.Offer
+    Else
         MsgBox "The cell to the left holds no formula, so there is nothing to list.", _
                vbInformation, TITLE_TXT
     End If
@@ -2147,6 +1832,8 @@ Sub ListFormulaToLeftSelection(control As IRibbonControl)
 
     If Not GetSelectionRange(rg, False, TITLE_TXT) Then Exit Sub
 
+    If Not modUndo.Remember(TITLE_TXT, rg, modUndo.UW_CONTENT) Then Exit Sub
+
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
 
@@ -2160,6 +1847,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "An error occurred while processing the selection." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, TITLE_TXT
@@ -2185,7 +1873,9 @@ Sub CenterAcrossSelectionCode(control As IRibbonControl)
     Set rng = Selection
 
     ' Apply alignment
+    If Not modUndo.Remember("Center Across Selection", rng, modUndo.UW_ALIGN) Then Exit Sub
     rng.HorizontalAlignment = xlCenterAcrossSelection
+    modUndo.Offer
 
 End Sub
 
@@ -2210,6 +1900,13 @@ Sub DeleteCustomStyles_Workbook(control As IRibbonControl)
             stylesToDelete.Add xStyle.name
         End If
     Next xStyle
+
+    If stylesToDelete.count = 0 Then
+        MsgBox "This workbook has no custom styles.", vbInformation, "Delete Custom Styles"
+        Exit Sub
+    End If
+    If Not ConfirmDestructive("Delete " & stylesToDelete.count & " custom style(s) from '" & wb.name & "'?" & vbCrLf & vbCrLf & _
+                              "Cells that use them go back to the Normal style. This cannot be undone.", "Delete Custom Styles") Then Exit Sub
 
     On Error Resume Next  ' Some styles may fail if in use
 
@@ -2256,35 +1953,67 @@ End Sub
 Sub RemoveSameSheetReferences(control As IRibbonControl)
 'Strips "SheetName!" prefixes from formulas on the active sheet, where the
 'reference points at the sheet the formula already lives on.
+'
+'Before 2.47 this was a plain find and replace, so on a sheet named Data it also cut the end off
+'OldData!A1. Now the name must stand by itself.
 
     Const TITLE_TXT As String = "Remove Same Sheet Refs"
 
-    Dim sht As Worksheet
-    Dim fndList As Variant
-    Dim x As Long
+    Dim ws As Worksheet, formulaCells As Range, c As Range
+    Dim was As String, f As String, n As Long
     Dim errNum As Long
     Dim errTxt As String
 
     If TypeName(ActiveSheet) <> "Worksheet" Then Exit Sub
-    Set sht = ActiveSheet
+    Set ws = ActiveSheet
+    Set formulaCells = CellsOfType(ws.UsedRange, xlCellTypeFormulas)
+    If formulaCells Is Nothing Then
+        MsgBox "There are no formulas on this sheet.", vbInformation, TITLE_TXT
+        Exit Sub
+    End If
+    If Not modUndo.Remember(TITLE_TXT, formulaCells, modUndo.UW_CONTENT) Then Exit Sub
 
-    fndList = Array("'" & sht.name & "'!", sht.name & "!")
-
-    On Error GoTo CleanUp
+    On Error GoTo CleanExit
     AppStateManager.FastModeOn
+    For Each c In formulaCells.Cells
+        was = CStr(CellFormulas(c))
+        f = CutSheetName(CutSheetName(was, "'" & Replace(ws.name, "'", "''") & "'!"), ws.name & "!")
+        If f <> was Then
+            If CanRewrite(c) Then
+                WriteFormulas c, f
+                n = n + 1
+            End If
+        End If
+    Next c
 
-    For x = LBound(fndList) To UBound(fndList)
-        sht.Cells.Replace What:=fndList(x), Replacement:="", _
-            LookAt:=xlPart, SearchOrder:=xlByRows, MatchCase:=False, _
-            SearchFormat:=False, ReplaceFormat:=False
-    Next x
-
-CleanUp:
+CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     ReportError errNum, errTxt, TITLE_TXT
+    If errNum = 0 And n = 0 Then MsgBox "No formula refers to this sheet by name.", vbInformation, TITLE_TXT
 End Sub
+
+' f without the prefix, wherever the prefix is a whole sheet name: not the end of a longer name,
+' of a [Book]Sheet reference or of a Jan:Dec range of sheets, and not inside quoted text.
+Private Function CutSheetName(ByVal f As String, ByVal prefix As String) As String
+    Dim i As Long, before As String, quoted As Boolean
+    i = 1
+    Do While i <= Len(f)
+        If Mid$(f, i, 1) = """" Then quoted = Not quoted
+        If Not quoted And StrComp(Mid$(f, i, Len(prefix)), prefix, vbTextCompare) = 0 Then
+            before = ""
+            If i > 1 Then before = Mid$(f, i - 1, 1)
+            If Not (before Like "[A-Za-z0-9_.':]" Or before = "]" Or AscW(before & " ") > 127) Then
+                f = Left$(f, i - 1) & Mid$(f, i + Len(prefix))
+                i = i - 1                             ' look again at the same place
+            End If
+        End If
+        i = i + 1
+    Loop
+    CutSheetName = f
+End Function
 
 
 Sub ExcelShrinkFile(control As IRibbonControl)
@@ -2470,22 +2199,34 @@ Private Sub WrapSelectionFormulas(ByVal title As String, _
                                   ByVal wrapSuffix As String, _
                                   ByVal skipIfStartsWith As String)
     Dim rg As Range
+    Dim formulaCells As Range
     Dim c As Range
+    Dim f As String
     Dim n As Long
+    Dim skipped As Long
     Dim errNum As Long
     Dim errTxt As String
 
     If Not GetSelectionRange(rg, False, title) Then Exit Sub
+    Set formulaCells = CellsOfType(rg, xlCellTypeFormulas)
+    If formulaCells Is Nothing Then
+        MsgBox "There are no formulas in the selection.", vbInformation, title
+        Exit Sub
+    End If
+    If Not modUndo.Remember(title, formulaCells, modUndo.UW_CONTENT) Then Exit Sub
 
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
 
-    For Each c In rg.Cells
-        If c.HasFormula Then
-            If Left$(c.formula, Len(skipIfStartsWith)) <> skipIfStartsWith Then
+    For Each c In formulaCells.Cells
+        f = CStr(CellFormulas(c))
+        If Left$(f, Len(skipIfStartsWith)) <> skipIfStartsWith And Not IsSpilledCell(c) Then
+            If CanRewrite(c) Then
                 ' Mid$(.., 2) drops the leading "=" of the existing formula.
-                c.formula = wrapPrefix & Mid$(c.formula, 2) & wrapSuffix
+                WriteFormulas c, wrapPrefix & Mid$(f, 2) & wrapSuffix
                 n = n + 1
+            Else
+                skipped = skipped + 1
             End If
         End If
     Next c
@@ -2494,9 +2235,13 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not finish wrapping the selected formulas." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, title
+    ElseIf skipped > 0 Then
+        MsgBox skipped & " cell(s) belong to an old-style {array} formula, which cannot be changed cell by cell. " & _
+               "They were left alone.", vbInformation, title
     ElseIf n = 0 Then
         MsgBox "No formulas in the selection needed wrapping.", vbInformation, title
     End If
@@ -2519,18 +2264,26 @@ Private Sub ApplySignToInputCells(ByVal title As String, ByVal makeAbsolute As B
 
     If Not GetSelectionRange(rg, False, title) Then Exit Sub
 
+    Set rg = CellsOfType(rg, xlCellTypeConstants)
+    If rg Is Nothing Then
+        MsgBox "No numeric input cells were found in the selection.", vbInformation, title
+        Exit Sub
+    End If
+    If Not modUndo.Remember(title, rg, modUndo.UW_CONTENT) Then Exit Sub
+
     On Error GoTo CleanExit
     AppStateManager.FastModeOn
 
     For Each c In rg.Cells
         If Not c.HasFormula Then
             If Not IsEmpty(c.Value2) Then
-                ' IsNumeric(Empty) is True in VBA, hence the IsEmpty guard first.
-                If IsNumeric(c.Value2) Then
+                ' Numbers only. Text such as an account code 00123 passes IsNumeric, and used to be
+                ' turned into the number -123.
+                If VarType(c.Value2) = vbDouble Then
                     If makeAbsolute Then
-                        c.value = Abs(c.Value2)
+                        c.Value2 = Abs(c.Value2)
                     Else
-                        c.value = c.Value2 * -1
+                        c.Value2 = c.Value2 * -1
                     End If
                     n = n + 1
                 End If
@@ -2542,6 +2295,7 @@ CleanExit:
     errNum = Err.Number
     errTxt = Err.description
     AppStateManager.FastModeOff
+    modUndo.Offer
     If errNum <> 0 Then
         MsgBox "Could not finish." & vbCrLf & vbCrLf & _
                "Error " & errNum & ": " & errTxt, vbExclamation, title
